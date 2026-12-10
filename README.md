@@ -46,7 +46,8 @@ Most clipboard managers watch everything you copy all day; most prompt libraries
 - **One-Keystroke Quick Capture (`⌥⌘S`)**: Reads selected text via Accessibility (falling back gracefully to current clipboard) and records source domain & URL from Safari, Chrome, Arc, Brave, Edge, and more.
 - **Inline `{{variable}}` Fill**: Prompts containing `{{topic}}` or `{{language}}` automatically open a compact inline fill bar with live preview before pasting.
 - **Inline Create & Edit (`⌘N` / `⌘E`)**: Edit titles, content, tags, and source links right inside the launcher without context switching.
-- **Local-First & Zero Surveillance**: No accounts, no network requests, no telemetry, and no background clipboard logging. Stored as readable JSON at `~/Library/Application Support/Cue/prompts.json` with one-click Markdown export.
+- **Local-First & Zero Surveillance**: No accounts, no telemetry, and no background clipboard logging. Stored as readable JSON at `~/Library/Application Support/Cue/prompts.json` with one-click Markdown export.
+- **Silent Verified Auto-Updates**: Checks `github.com/mzopedia/Cue/releases/latest` (zero GitHub API rate limits), silently downloads & verifies SHA-256 in a sandbox, preserves your custom icon and local `Cue Local Codesign` certificate (so Accessibility permissions stay intact), and only shows a subtle **Restart to Update** pill once strict verification succeeds — applying updates via an atomic APFS cold-swap with automatic rollback.
 - **Zero-Friction Install & Persistent Local Signing**: One command builds from source, creates a per-machine `Cue Local Codesign` certificate in your login keychain (so macOS Accessibility permissions survive rebuilds), atomically installs `/Applications/Cue.app`, and launches it.
 
 ## Quick Install
@@ -113,7 +114,7 @@ shasum -a 256 --ignore-missing -c Cue-v*-SHA256SUMS.txt
 
 - **Accessibility (optional)**: Enables reading selected text directly on `⌥⌘S` and auto-pasting on `↩`. Without it, `⌥⌘S` still captures your clipboard and `↩` copies prompts safely for manual `⌘V`. Grant once via Cue's menu bar icon → **Accessibility Settings**.
 - **Automation (optional)**: Used only when pressing `⌥⌘S` in a browser to record the active tab's title and URL. Can be toggled off in Settings.
-- **Data location**: `~/Library/Application Support/Cue/prompts.json` and `settings.json`. Nothing ever leaves your Mac. See [SECURITY.md](SECURITY.md).
+- **Data location**: `~/Library/Application Support/Cue/prompts.json` and `settings.json`. Prompt data never leaves your Mac; the only optional network connection checks `github.com/mzopedia/Cue/releases` for updates (configurable in Settings). See [SECURITY.md](SECURITY.md).
 
 ## Development
 

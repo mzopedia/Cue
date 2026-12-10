@@ -97,4 +97,46 @@ struct CueCoreTests {
         #expect(md.contains("分析 {{主题}}"))
         #expect(md.contains("https://x.com/test"))
     }
+
+    @Test("SemVer parsing, ordering, and stable update eligibility")
+    func semVerAndUpdateEligibility() {
+        #expect(SemVer(parsing: "v0.1.1")! < SemVer(parsing: "v0.2.0")!)
+        #expect(SemVer(parsing: "0.2.0-beta.1")! < SemVer(parsing: "0.2.0")!)
+        #expect(UpdateEngine.shouldOfferUpdate(currentVersion: "0.1.1", latestTag: "v0.2.0"))
+        #expect(!UpdateEngine.shouldOfferUpdate(currentVersion: "0.2.0", latestTag: "v0.2.0"))
+        #expect(!UpdateEngine.shouldOfferUpdate(currentVersion: "0.3.0", latestTag: "v0.2.0"))
+        #expect(!UpdateEngine.shouldOfferUpdate(currentVersion: "0.1.1", latestTag: "v0.2.0-rc.1"))
+    }
+
+    @Test("Parse GitHub latest release redirect and SHA256SUMS")
+    func parseRedirectAndChecksums() {
+        let tag = UpdateEngine.parseLatestTag(fromRedirectLocation: "https://github.com/mzopedia/Cue/releases/tag/v0.2.0")
+        #expect(tag == "v0.2.0")
+
+        let assets = UpdateEngine.releaseAssets(forTag: "v0.2.0")
+        #expect(assets?.zipFilename == "Cue-v0.2.0-macOS-arm64.zip")
+        #expect(assets?.zipURL.absoluteString == "https://github.com/mzopedia/Cue/releases/download/v0.2.0/Cue-v0.2.0-macOS-arm64.zip")
+
+        let sums = """
+        b15fde451efca53f03c3e822f0a1d63e46ad0606808e97177b99aaa599b7bd11  Cue-v0.2.0-macOS-arm64.dmg
+        6e7f7377402f4872b4f7d3ba4084c5e04c1bc8405879dbe24ec9f2e705f09da0  Cue-v0.2.0-macOS-arm64.zip
+        """
+        let expected = UpdateEngine.parseExpectedSHA256(fromSumsText: sums, filename: "Cue-v0.2.0-macOS-arm64.zip")
+        #expect(expected == "6e7f7377402f4872b4f7d3ba4084c5e04c1bc8405879dbe24ec9f2e705f09da0")
+        #expect(UpdateEngine.parseExpectedSHA256(fromSumsText: sums, filename: "missing.zip") == nil)
+    }
+
+    @Test("CueSettings backwards-compatible decoding defaults autoCheckUpdates to true")
+    func settingsBackwardsCompat() throws {
+        let legacyJSON = """
+        {
+          "autoPasteOnSelect": true,
+          "captureBrowserSource": true,
+          "promptVariablesBeforePaste": false
+        }
+        """.data(using: .utf8)!
+        let decoded = try JSONDecoder().decode(CueSettings.self, from: legacyJSON)
+        #expect(decoded.autoCheckUpdates == true)
+        #expect(decoded.promptVariablesBeforePaste == false)
+    }
 }

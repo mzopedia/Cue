@@ -84,6 +84,32 @@ struct LauncherView: View {
             }
 
             HStack(spacing: 4) {
+                if let ready = state.updateStatus.readyUpdate {
+                    Button {
+                        state.installReadyUpdate()
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "arrow.up.circle.fill")
+                                .font(.system(size: 11, weight: .semibold))
+                            Text("重启更新 \(ready.tag)")
+                                .font(.system(size: 11.5, weight: .medium))
+                        }
+                        .foregroundStyle(Color.accentColor)
+                        .padding(.horizontal, 8)
+                        .frame(height: 26)
+                        .background(
+                            Capsule()
+                                .fill(Color.accentColor.opacity(colorScheme == .dark ? 0.18 : 0.11))
+                        )
+                        .overlay(
+                            Capsule()
+                                .strokeBorder(Color.accentColor.opacity(colorScheme == .dark ? 0.32 : 0.22), lineWidth: 0.6)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .help("新版本 \(ready.tag) 已在后台校验并签名完成，点击一键原子替换重启")
+                }
+
                 Button {
                     state.startCreateNewPrompt()
                 } label: {

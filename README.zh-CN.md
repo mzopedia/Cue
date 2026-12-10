@@ -46,7 +46,8 @@
 - **快捷键一键收存 (`⌥⌘S`)**：优先直接抓取选中文本（保留原剪贴板），未选中时自动读取当前剪贴板；自动记录 Safari、Chrome、Arc、Brave、Edge 等浏览器当前页面出处。
 - **`{{变量}}` 行内快捷填空**：当 Prompt 正文包含 `{{产品或想法}}` 等占位符时，按回车直接在右侧弹出迷你填空条，实时预览替换效果后一键粘贴成品。
 - **行内新建与编辑 (`⌘N` / `⌘E`)**：无需切换笨重窗口，直接在双栏面板里随手改标题、正文、标签或出处链接。
-- **纯本地、零监控**：无账号、无联网请求、无遥测，也不后台持续监听剪贴板；数据以可读 JSON 保存在 `~/Library/Application Support/Cue/prompts.json`，支持一键导出 Markdown。
+- **纯本地、零监控**：无账号、无遥测，也不后台持续监听剪贴板；数据以可读 JSON 保存在 `~/Library/Application Support/Cue/prompts.json`，支持一键导出 Markdown。
+- **静默自动检测更新 + 原子冷替换**：参考 hakimi 更新体验，走公开页面探测最新版本（零 GitHub API 限流），后台沙盒静默下载并严格校验 SHA-256、自动沿用自定义图标与本机 `Cue Local Codesign` 持久签名（升级不丢辅助功能权限）；**只有全部校验通过**才在顶栏与菜单栏亮起轻提示，点击后通过脱离式进程完成 APFS 原子换包与自动回滚重启。
 - **一键本地构建与持久化签名**：单条命令即可编译、通过本机持久化证书签名（重新编译升级不丢系统辅助功能权限）、原子替换安装到 `/Applications/Cue.app` 并自动启动。
 
 ## 快速安装
@@ -113,7 +114,7 @@ shasum -a 256 --ignore-missing -c Cue-v*-SHA256SUMS.txt
 
 - **辅助功能权限（可选）**：仅用于按 `⌥⌘S` 时直接抓选区，以及按 `↩` 时自动粘贴回原应用。未授权时仍可正常读取剪贴板并复制后手动 `⌘V`。从菜单栏 Cue 图标进入设置即可一键引导开启。
 - **自动化权限（可选）**：仅在浏览器中按 `⌥⌘S` 时读取当前标签页标题与链接，可在设置中随时关闭。
-- **数据存储**：`~/Library/Application Support/Cue/prompts.json` 与 `settings.json`，绝不上传本机数据。详见 [SECURITY.md](SECURITY.md)。
+- **数据存储**：`~/Library/Application Support/Cue/prompts.json` 与 `settings.json`，绝不上传本机 Prompt 数据；唯一可选联网行为是检查 `github.com/mzopedia/Cue/releases` 更新（可在设置关闭）。详见 [SECURITY.md](SECURITY.md)。
 
 ## 本地开发与测试
 

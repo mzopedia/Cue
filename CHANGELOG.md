@@ -5,6 +5,15 @@ All notable changes to Cue will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-10
+
+### Added
+- **Silent Verified Auto-Updater (hakimi-style)**:
+  - Probes `github.com/mzopedia/Cue/releases/latest` redirect (zero GitHub API rate-limit usage) on startup and periodically, plus manual check in Menu Bar & Settings.
+  - Downloads and verifies release ZIP against `SHA256SUMS.txt` in an isolated cache sandbox, automatically preserves custom app icons, re-signs with the machine's persistent `Cue Local Codesign` certificate (keeping macOS Accessibility permissions intact), and runs `codesign --verify --strict`.
+  - Surfaces a minimal **Restart to Update** pill in the Launcher top bar and Menu Bar **only after** full verification succeeds; silent failures never interrupt workflow and log stage diagnostics in Settings.
+  - Installs via a detached APFS atomic cold-swap helper with automatic `.prev` rollback on error, orphan cache GC, and clean-environment relaunch.
+
 ## [0.1.1] - 2026-12-10
 
 ### Fixed

@@ -56,18 +56,40 @@ public struct CueSettings: Codable, Equatable, Sendable {
     public var autoPasteOnSelect: Bool
     public var promptVariablesBeforePaste: Bool
     public var captureBrowserSource: Bool
+    public var autoCheckUpdates: Bool
 
     public init(
         launcherHotKey: HotKeyCombo = .defaultLauncher,
         captureHotKey: HotKeyCombo = .defaultCapture,
         autoPasteOnSelect: Bool = true,
         promptVariablesBeforePaste: Bool = true,
-        captureBrowserSource: Bool = true
+        captureBrowserSource: Bool = true,
+        autoCheckUpdates: Bool = true
     ) {
         self.launcherHotKey = launcherHotKey
         self.captureHotKey = captureHotKey
         self.autoPasteOnSelect = autoPasteOnSelect
         self.promptVariablesBeforePaste = promptVariablesBeforePaste
         self.captureBrowserSource = captureBrowserSource
+        self.autoCheckUpdates = autoCheckUpdates
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case launcherHotKey
+        case captureHotKey
+        case autoPasteOnSelect
+        case promptVariablesBeforePaste
+        case captureBrowserSource
+        case autoCheckUpdates
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.launcherHotKey = try c.decodeIfPresent(HotKeyCombo.self, forKey: .launcherHotKey) ?? .defaultLauncher
+        self.captureHotKey = try c.decodeIfPresent(HotKeyCombo.self, forKey: .captureHotKey) ?? .defaultCapture
+        self.autoPasteOnSelect = try c.decodeIfPresent(Bool.self, forKey: .autoPasteOnSelect) ?? true
+        self.promptVariablesBeforePaste = try c.decodeIfPresent(Bool.self, forKey: .promptVariablesBeforePaste) ?? true
+        self.captureBrowserSource = try c.decodeIfPresent(Bool.self, forKey: .captureBrowserSource) ?? true
+        self.autoCheckUpdates = try c.decodeIfPresent(Bool.self, forKey: .autoCheckUpdates) ?? true
     }
 }

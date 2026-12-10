@@ -72,6 +72,42 @@ struct SettingsView: View {
                 }
             }
 
+            Section("自动更新") {
+                Toggle("静默检测并预备新版本（仅校验与签名通过后提示）", isOn: $state.settings.autoCheckUpdates)
+
+                HStack(spacing: 8) {
+                    updateStatusView
+                    Spacer()
+                    if let ready = state.updateStatus.readyUpdate {
+                        Button("重启并更新 \(ready.tag)") {
+                            state.installReadyUpdate()
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.small)
+                    } else {
+                        Button("立即检查") {
+                            state.checkForUpdatesManually()
+                        }
+                        .controlSize(.small)
+                        .disabled(isUpdateBusy)
+                    }
+                }
+
+                HStack {
+                    Text("当前版本：v\(state.updateService.currentVersion)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("查看 GitHub Releases ↗") {
+                        if let url = URL(string: "https://github.com/\(UpdateEngine.defaultRepo)/releases") {
+                            NSWorkspace.shared.open(url)
+                        }
+                    }
+                    .buttonStyle(.link)
+                    .font(.caption)
+                }
+            }
+
             Section("本地数据") {
                 LabeledContent("存储位置") {
                     Text(state.storage.promptsURL.path)
@@ -96,13 +132,71 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 490, height: 420)
+        .frame(width: 500, height: 520)
         .onChange(of: state.settings) { _, _ in
             state.saveSettings()
         }
         .onAppear {
             state.refreshAccessibility()
             state.launchAtLogin = LaunchAtLoginHelper.isEnabled
+        }
+    }
+
+    private var isUpdateBusy: Bool {
+        switch state.updateStatus {
+        case .checking, .preparing:
+            return true
+        default:
+            return false
+        }
+    }
+
+    @ViewBuilder
+    private var updateStatusView: some View {
+        switch state.updateStatus {
+        case .idle:
+            Text("未检查")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+        case .checking:
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text("正在探测最新版本…")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+        case .upToDate:
+            Label("已是最新版本", systemImage: "checkmark.circle.fill")
+                .font(.callout)
+                .foregroundStyle(.green)
+        case .preparing(let tag):
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text("正在后台下载并验签 \(tag)…")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+        case .readyToInstall(let ready):
+            VStack(alignment: .leading, spacing: 2) {
+                Label("\(ready.tag) 已准备就绪", systemImage: "arrow.up.circle.fill")
+                    .font(.callout.weight(.medium))
+                    .foregroundStyle(Color.accentColor)
+                Text(ready.signMode == "persistent"
+                     ? "已校验 SHA-256 并沿用本机持久化签名（不会重置系统权限）"
+                     : "已校验 SHA-256 与签名，点击后原子替换并重启")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        case .failed(let stage, let message):
+            VStack(alignment: .leading, spacing: 2) {
+                Label("更新未完成（\(stage)）", systemImage: "exclamationmark.triangle.fill")
+                    .font(.callout)
+                    .foregroundStyle(.orange)
+                Text(message)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
         }
     }
 }

@@ -25,13 +25,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         registerHotKeys()
         installLocalKeyMonitor()
 
+        let justUpdatedTag = state.updateService.startupHousekeeping()
+        state.updateService.configureAutoCheck(enabled: state.settings.autoCheckUpdates)
+
         // Gentle startup greeting HUD so the user immediately sees Cue is ready in the menu bar
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
             guard let self else { return }
-            self.toastHUD.show(
-                message: "Cue 已就绪 · \(self.state.settings.launcherHotKey.display) 唤起 / \(self.state.settings.captureHotKey.display) 收存",
-                duration: 2.2
-            )
+            if let tag = justUpdatedTag {
+                self.toastHUD.show(message: "Cue 已更新至 \(tag)", duration: 2.5)
+            } else {
+                self.toastHUD.show(
+                    message: "Cue 已就绪 · \(self.state.settings.launcherHotKey.display) 唤起 / \(self.state.settings.captureHotKey.display) 收存",
+                    duration: 2.2
+                )
+            }
         }
     }
 
@@ -44,7 +51,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func wireCallbacks() {
         state.onSettingsChanged = { [weak self] in
-            self?.registerHotKeys()
+            guard let self else { return }
+            self.registerHotKeys()
+            self.state.updateService.configureAutoCheck(enabled: self.state.settings.autoCheckUpdates)
         }
         state.onDismissLauncher = { [weak self] in
             self?.hideLauncher(restoreFocus: true)
@@ -152,6 +161,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func rebuildStatusMenu(_ menu: NSMenu) {
         menu.removeAllItems()
 
+        if let ready = state.updateStatus.readyUpdate {
+            let updateItem = NSMenuItem(
+                title: "✦ 重启并更新到 \(ready.tag)",
+                action: #selector(menuInstallReadyUpdate),
+                keyEquivalent: ""
+            )
+            updateItem.target = self
+            menu.addItem(updateItem)
+            menu.addItem(.separator())
+        }
+
         let openItem = NSMenuItem(
             title: "打开 Cue（\(state.settings.launcherHotKey.display)）",
             action: #selector(menuOpenLauncher),
@@ -186,6 +206,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
         accessItem.target = self
         menu.addItem(accessItem)
+
+        let checkUpdateItem = NSMenuItem(
+            title: "检查更新…",
+            action: #selector(menuCheckForUpdates),
+            keyEquivalent: ""
+        )
+        checkUpdateItem.target = self
+        menu.addItem(checkUpdateItem)
 
         let settingsItem = NSMenuItem(
             title: "设置…",
@@ -326,7 +354,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         let win = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 490, height: 420),
+            contentRect: NSRect(x: 0, y: 0, width: 500, height: 520),
             styleMask: [.titled, .closable, .miniaturizable],
             backing: .buffered,
             defer: false
@@ -504,6 +532,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func menuOpenSettings() {
         openSettings()
+    }
+
+    @objc private func menuCheckForUpdates() {
+        state.checkForUpdatesManually()
+        openSettings()
+    }
+
+    @objc private func menuInstallReadyUpdate() {
+        state.installReadyUpdate()
     }
 
     @objc private func menuOpenDataFolder() {

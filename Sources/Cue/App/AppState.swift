@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import CueCore
 import Foundation
 import SwiftUI
@@ -43,8 +44,11 @@ final class AppState: ObservableObject {
     @Published var launchAtLogin: Bool = LaunchAtLoginHelper.isEnabled
     @Published var launcherHotKeyConflict: Bool = false
     @Published var captureHotKeyConflict: Bool = false
+    @Published var updateStatus: UpdateStatus = .idle
 
     let storage: PromptStorage
+    let updateService = UpdateService()
+    private var cancellables = Set<AnyCancellable>()
     var onSettingsChanged: (() -> Void)?
     var onDeliverPrompt: ((String, Bool) -> Void)?
     var onDismissLauncher: (() -> Void)?
@@ -57,6 +61,23 @@ final class AppState: ObservableObject {
         self.settings = storage.loadSettings()
         self.prompts = (try? storage.loadPrompts()) ?? PromptItem.starterPrompts()
         self.selectedID = filteredPrompts.first?.id
+
+        updateService.$status
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] newStatus in
+                self?.updateStatus = newStatus
+            }
+            .store(in: &cancellables)
+    }
+
+    func checkForUpdatesManually() {
+        updateService.checkForUpdates(manual: true)
+    }
+
+    func installReadyUpdate() {
+        if let errorMsg = updateService.installReadyUpdate() {
+            onShowToast?(errorMsg)
+        }
     }
 
     var allTags: [String] {
