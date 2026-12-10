@@ -5,6 +5,14 @@ All notable changes to Cue will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-12-10
+
+### Fixed
+- Enabled standard macOS Edit menu shortcuts (`⌘V`, `⌥⇧⌘V`, `⌘C`, `⌘X`, `⌘A`, `⌘Z`, `⇧⌘Z`, `⌘W`) across all floating panels and text inputs (`LauncherView`, `QuickCaptureView`, and `SettingsView`).
+
+### Improved
+- Added subtle placeholder hint inside the inline Prompt editor body field.
+
 ## [0.1.0] - 2026-12-10
 
 ### Added
