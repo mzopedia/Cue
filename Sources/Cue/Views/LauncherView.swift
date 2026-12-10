@@ -737,14 +737,24 @@ private struct PromptInlineEditorView: View {
                         .focused($titleFocused)
 
                     VStack(alignment: .leading, spacing: 4) {
-                        TextEditor(text: $state.editorContent)
-                            .scrollContentBackground(.hidden)
-                            .font(.system(size: 13))
-                            .lineSpacing(4)
-                            .frame(minHeight: 148)
-                            .padding(8)
-                            .background(fieldBackground)
-                            .overlay(fieldBorder)
+                        ZStack(alignment: .topLeading) {
+                            if state.editorContent.isEmpty {
+                                Text("粘贴或输入 Prompt 正文…")
+                                    .font(.system(size: 13))
+                                    .foregroundStyle(.tertiary)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 10)
+                                    .allowsHitTesting(false)
+                            }
+                            TextEditor(text: $state.editorContent)
+                                .scrollContentBackground(.hidden)
+                                .font(.system(size: 13))
+                                .lineSpacing(4)
+                                .padding(6)
+                        }
+                        .frame(minHeight: 156)
+                        .background(fieldBackground)
+                        .overlay(fieldBorder)
 
                         Text("支持用 {{变量名}} 添加可填空占位符")
                             .font(.system(size: 11))

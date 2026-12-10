@@ -27,6 +27,20 @@ final class FloatingPanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
 
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if super.performKeyEquivalent(with: event) {
+            return true
+        }
+        if event.type == .keyDown, let mainMenu = NSApp.mainMenu, mainMenu.performKeyEquivalent(with: event) {
+            return true
+        }
+        return false
+    }
+
+    override func performClose(_ sender: Any?) {
+        dismissAnimated()
+    }
+
     override func resignKey() {
         super.resignKey()
         onResignKey?()
