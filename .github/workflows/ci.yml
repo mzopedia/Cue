@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    name: Build & Test (macOS)
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check shell script syntax
+        run: bash -n build-cue.sh scripts/codesign-helper.sh scripts/doctor.sh
+
+      - name: Run CueCore unit tests
+        run: swift test --disable-xctest
+
+      - name: Verify Release .app bundle & signature
+        run: bash ./build-cue.sh --stage-only --adhoc

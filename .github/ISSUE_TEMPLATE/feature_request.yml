@@ -1,0 +1,19 @@
+name: Feature Request
+description: Suggest a lightweight improvement or workflow idea for Cue
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or workflow
+      description: What prompt-collecting or recall friction are you running into?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: How would you like Cue to handle this while keeping the app minimal and fast?
+    validations:
+      required: true

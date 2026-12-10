@@ -1,0 +1,476 @@
+import AppKit
+import CueCore
+import SwiftUI
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private let state = AppState()
+    private let hotKeys = GlobalHotKeyManager()
+    private let captureService = CaptureService()
+    private let pasteService = PasteService()
+    private let toastHUD = ToastHUDController()
+
+    private var statusItem: NSStatusItem?
+    private var launcherPanel: FloatingPanel?
+    private var capturePanel: FloatingPanel?
+    private var settingsWindow: NSWindow?
+    private var previousApp: NSRunningApplication?
+    private var keyMonitor: Any?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.setActivationPolicy(.accessory)
+        wireCallbacks()
+        setupStatusBarItem()
+        registerHotKeys()
+        installLocalKeyMonitor()
+
+        // Gentle startup greeting HUD so the user immediately sees Cue is ready in the menu bar
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+            guard let self else { return }
+            self.toastHUD.show(
+                message: "Cue 已就绪 · \(self.state.settings.launcherHotKey.display) 唤起 / \(self.state.settings.captureHotKey.display) 收存",
+                duration: 2.2
+            )
+        }
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        hotKeys.unregisterAll()
+        if let monitor = keyMonitor {
+            NSEvent.removeMonitor(monitor)
+        }
+    }
+
+    private func wireCallbacks() {
+        state.onSettingsChanged = { [weak self] in
+            self?.registerHotKeys()
+        }
+        state.onDismissLauncher = { [weak self] in
+            self?.hideLauncher(restoreFocus: true)
+        }
+        state.onDismissCapture = { [weak self] in
+            self?.hideCapture(restoreFocus: true)
+        }
+        state.onOpenSettings = { [weak self] in
+            self?.hideLauncher(restoreFocus: false)
+            self?.openSettings()
+        }
+        state.onShowToast = { [weak self] msg in
+            self?.toastHUD.show(message: msg)
+        }
+        state.onDeliverPrompt = { [weak self] text, autoPaste in
+            guard let self else { return }
+            let target = self.previousApp
+            self.pasteService.deliver(
+                text: text,
+                autoPaste: autoPaste,
+                targetApp: target,
+                dismissUI: { [weak self] in
+                    self?.launcherPanel?.orderOut(nil)
+                },
+                completion: { [weak self] outcome in
+                    switch outcome {
+                    case .pasted:
+                        self?.toastHUD.show(message: "已粘贴")
+                    case .copiedOnly(let needsAccessibility):
+                        self?.toastHUD.show(
+                            message: needsAccessibility ? "已复制（按 ⌘V 粘贴 · 授权后支持直贴）" : "已复制到剪贴板"
+                        )
+                    }
+                }
+            )
+        }
+    }
+
+    // MARK: - Menu Bar
+
+    private func setupStatusBarItem() {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        if let button = item.button {
+            let config = NSImage.SymbolConfiguration(pointSize: 13.5, weight: .medium)
+            let img = NSImage(systemSymbolName: "text.quote", accessibilityDescription: "Cue")?
+                .withSymbolConfiguration(config)
+            img?.isTemplate = true
+            button.image = img
+            button.toolTip = "Cue — 轻量化 Prompt 收藏盒"
+        }
+
+        let menu = NSMenu()
+        menu.delegate = self
+        item.menu = menu
+        statusItem = item
+        rebuildStatusMenu(menu)
+    }
+
+    private func rebuildStatusMenu(_ menu: NSMenu) {
+        menu.removeAllItems()
+
+        let openItem = NSMenuItem(
+            title: "打开 Cue（\(state.settings.launcherHotKey.display)）",
+            action: #selector(menuOpenLauncher),
+            keyEquivalent: ""
+        )
+        openItem.target = self
+        menu.addItem(openItem)
+
+        let captureItem = NSMenuItem(
+            title: "随手收存选中内容（\(state.settings.captureHotKey.display)）",
+            action: #selector(menuTriggerCapture),
+            keyEquivalent: ""
+        )
+        captureItem.target = self
+        menu.addItem(captureItem)
+
+        let newItem = NSMenuItem(
+            title: "新建 Prompt…",
+            action: #selector(menuCreateNew),
+            keyEquivalent: ""
+        )
+        newItem.target = self
+        menu.addItem(newItem)
+
+        menu.addItem(.separator())
+
+        let trusted = AccessibilityHelper.isTrusted
+        let accessItem = NSMenuItem(
+            title: trusted ? "✓ 自动粘贴与选区抓取已就绪" : "⚠️ 授权辅助功能以启用自动粘贴…",
+            action: trusted ? nil : #selector(menuRequestAccessibility),
+            keyEquivalent: ""
+        )
+        accessItem.target = self
+        menu.addItem(accessItem)
+
+        let settingsItem = NSMenuItem(
+            title: "设置…",
+            action: #selector(menuOpenSettings),
+            keyEquivalent: ","
+        )
+        settingsItem.target = self
+        menu.addItem(settingsItem)
+
+        let dataItem = NSMenuItem(
+            title: "打开本地数据目录",
+            action: #selector(menuOpenDataFolder),
+            keyEquivalent: ""
+        )
+        dataItem.target = self
+        menu.addItem(dataItem)
+
+        menu.addItem(.separator())
+
+        let quitItem = NSMenuItem(
+            title: "退出 Cue",
+            action: #selector(menuQuit),
+            keyEquivalent: "q"
+        )
+        quitItem.target = self
+        menu.addItem(quitItem)
+    }
+
+    // MARK: - HotKeys
+
+    private func registerHotKeys() {
+        let launcherOK = hotKeys.register(action: .launcher, combo: state.settings.launcherHotKey) { [weak self] in
+            self?.toggleLauncher()
+        }
+        let captureOK = hotKeys.register(action: .capture, combo: state.settings.captureHotKey) { [weak self] in
+            self?.triggerQuickCapture()
+        }
+        state.launcherHotKeyConflict = !launcherOK
+        state.captureHotKeyConflict = !captureOK
+    }
+
+    // MARK: - Launcher Panel (Scheme B)
+
+    private func ensureLauncherPanel() -> FloatingPanel {
+        if let existing = launcherPanel {
+            return existing
+        }
+        let panel = FloatingPanel(contentRect: NSRect(x: 0, y: 0, width: 740, height: 460))
+        panel.contentView = NSHostingView(rootView: LauncherView(state: state))
+        panel.onResignKey = { [weak self] in
+            self?.hideLauncher(restoreFocus: false)
+        }
+        launcherPanel = panel
+        return panel
+    }
+
+    func toggleLauncher() {
+        if let panel = launcherPanel, panel.isVisible {
+            hideLauncher(restoreFocus: true)
+            return
+        }
+        capturePanel?.orderOut(nil)
+        rememberFrontmostExternalApp()
+        state.prepareLauncherOpen()
+
+        let panel = ensureLauncherPanel()
+        panel.positionOnActiveScreen(size: NSSize(width: 740, height: 460), verticalRatioFromTop: 0.22)
+        NSApp.activate(ignoringOtherApps: true)
+        panel.presentAnimated()
+    }
+
+    func hideLauncher(restoreFocus: Bool) {
+        launcherPanel?.dismissAnimated { [weak self] in
+            if restoreFocus, let prev = self?.previousApp, prev.bundleIdentifier != Bundle.main.bundleIdentifier {
+                prev.activate(options: [])
+            }
+        }
+    }
+
+    // MARK: - Quick Capture Panel (⌥⌘S)
+
+    private func ensureCapturePanel() -> FloatingPanel {
+        if let existing = capturePanel {
+            return existing
+        }
+        let panel = FloatingPanel(contentRect: NSRect(x: 0, y: 0, width: 448, height: 344))
+        panel.contentView = NSHostingView(rootView: QuickCaptureView(state: state))
+        panel.onResignKey = { [weak self] in
+            self?.hideCapture(restoreFocus: false)
+        }
+        capturePanel = panel
+        return panel
+    }
+
+    func triggerQuickCapture() {
+        launcherPanel?.orderOut(nil)
+        let front = NSWorkspace.shared.frontmostApplication
+        if front?.bundleIdentifier != Bundle.main.bundleIdentifier {
+            previousApp = front
+        }
+
+        captureService.captureContext(
+            from: front,
+            includeBrowserSource: state.settings.captureBrowserSource
+        ) { [weak self] payload in
+            guard let self else { return }
+            self.state.prepareCapture(payload: payload)
+            let panel = self.ensureCapturePanel()
+            if let hosting = panel.contentView as? NSHostingView<QuickCaptureView> {
+                hosting.layoutSubtreeIfNeeded()
+                let fit = hosting.fittingSize
+                panel.positionOnActiveScreen(
+                    size: NSSize(width: 448, height: max(320, fit.height)),
+                    verticalRatioFromTop: 0.16
+                )
+            } else {
+                panel.positionOnActiveScreen(size: NSSize(width: 448, height: 344), verticalRatioFromTop: 0.16)
+            }
+            NSApp.activate(ignoringOtherApps: true)
+            panel.presentAnimated()
+        }
+    }
+
+    func hideCapture(restoreFocus: Bool) {
+        capturePanel?.dismissAnimated { [weak self] in
+            if restoreFocus, let prev = self?.previousApp, prev.bundleIdentifier != Bundle.main.bundleIdentifier {
+                prev.activate(options: [])
+            }
+        }
+    }
+
+    // MARK: - Settings Window
+
+    func openSettings() {
+        if let existing = settingsWindow {
+            NSApp.activate(ignoringOtherApps: true)
+            existing.makeKeyAndOrderFront(nil)
+            return
+        }
+        let win = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 490, height: 420),
+            styleMask: [.titled, .closable, .miniaturizable],
+            backing: .buffered,
+            defer: false
+        )
+        win.title = "Cue 设置"
+        win.isReleasedWhenClosed = false
+        win.contentView = NSHostingView(rootView: SettingsView(state: state))
+        win.center()
+        settingsWindow = win
+        NSApp.activate(ignoringOtherApps: true)
+        win.makeKeyAndOrderFront(nil)
+    }
+
+    // MARK: - Local Keyboard Monitor (IME-safe Spotlight navigation)
+
+    private func installLocalKeyMonitor() {
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self else { return event }
+
+            // Handle Capture Panel Escape & Cmd+Return cleanly
+            if let cap = self.capturePanel, cap.isVisible, cap.isKeyWindow {
+                if Self.isComposingIME(in: cap) { return event }
+                let capFlags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+                if event.keyCode == 53 { // Esc
+                    self.hideCapture(restoreFocus: true)
+                    return nil
+                }
+                if capFlags == .command && event.keyCode == 36 { // Cmd+Return
+                    _ = self.state.saveCaptureDraft()
+                    return nil
+                }
+                return event
+            }
+
+            // Handle Launcher Panel navigation & shortcuts
+            guard let panel = self.launcherPanel, panel.isVisible, panel.isKeyWindow else {
+                return event
+            }
+
+            // Never hijack arrows/Enter/Esc while user is composing Chinese/Japanese IME!
+            if Self.isComposingIME(in: panel) {
+                return event
+            }
+
+            let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+
+            // Esc: exit edit/variable mode first, then hide launcher
+            if event.keyCode == 53 {
+                if self.state.isEditing {
+                    self.state.isEditing = false
+                    self.state.isCreatingNew = false
+                } else if self.state.isFillingVariables {
+                    self.state.isFillingVariables = false
+                } else {
+                    self.hideLauncher(restoreFocus: true)
+                }
+                return nil
+            }
+
+            // Cmd+, opens Settings
+            if flags == .command, event.charactersIgnoringModifiers == "," {
+                self.hideLauncher(restoreFocus: false)
+                self.openSettings()
+                return nil
+            }
+
+            // While editing or filling variables, let native text editing work freely
+            if self.state.isEditing || self.state.isFillingVariables {
+                if self.state.isFillingVariables && flags == .command && event.keyCode == 36 {
+                    self.state.submitVariableFill(copyOnly: false)
+                    return nil
+                }
+                return event
+            }
+
+            // Arrow navigation & Ctrl+N / Ctrl+P
+            if event.keyCode == 125 || (flags == .control && event.charactersIgnoringModifiers == "n") {
+                self.state.moveSelection(delta: 1)
+                return nil
+            }
+            if event.keyCode == 126 || (flags == .control && event.charactersIgnoringModifiers == "p") {
+                self.state.moveSelection(delta: -1)
+                return nil
+            }
+
+            // Shift+Return -> copy only; plain Return -> use selected even if focus left search field
+            if event.keyCode == 36 && flags == .shift {
+                self.state.useSelectedPrompt(copyOnly: true)
+                return nil
+            }
+            if event.keyCode == 36 && flags.isEmpty {
+                self.state.useSelectedPrompt(copyOnly: false)
+                return nil
+            }
+
+            // Command shortcuts in browse mode
+            if flags == .command, let ch = event.charactersIgnoringModifiers?.lowercased() {
+                // Cmd+1..9 quick pick
+                if let digit = Int(ch), (1...9).contains(digit) {
+                    self.state.triggerQuickPick(index: digit - 1, copyOnly: false)
+                    return nil
+                }
+                switch ch {
+                case "n":
+                    self.state.startCreateNewPrompt()
+                    return nil
+                case "e":
+                    self.state.startEditSelected()
+                    return nil
+                case "p":
+                    if let id = self.state.selectedPrompt?.id {
+                        self.state.togglePin(id: id)
+                    }
+                    return nil
+                case "c":
+                    // If user highlighted text inside search or preview, let normal Cmd+C work!
+                    if let tv = panel.firstResponder as? NSTextView, tv.selectedRange().length > 0 {
+                        return event
+                    }
+                    self.state.useSelectedPrompt(copyOnly: true)
+                    return nil
+                default:
+                    break
+                }
+                if event.keyCode == 51 { // Cmd+Backspace delete
+                    if let id = self.state.selectedPrompt?.id {
+                        self.state.deletePrompt(id: id)
+                    }
+                    return nil
+                }
+            }
+
+            return event
+        }
+    }
+
+    private static func isComposingIME(in window: NSWindow) -> Bool {
+        if let tv = window.firstResponder as? NSTextView {
+            return tv.hasMarkedText()
+        }
+        return false
+    }
+
+    private func rememberFrontmostExternalApp() {
+        if let front = NSWorkspace.shared.frontmostApplication,
+           front.bundleIdentifier != Bundle.main.bundleIdentifier {
+            previousApp = front
+        }
+    }
+
+    // MARK: - Menu Actions
+
+    @objc private func menuOpenLauncher() {
+        toggleLauncher()
+    }
+
+    @objc private func menuTriggerCapture() {
+        triggerQuickCapture()
+    }
+
+    @objc private func menuCreateNew() {
+        rememberFrontmostExternalApp()
+        state.prepareLauncherOpen()
+        state.startCreateNewPrompt()
+        let panel = ensureLauncherPanel()
+        panel.positionOnActiveScreen(size: NSSize(width: 740, height: 460), verticalRatioFromTop: 0.22)
+        NSApp.activate(ignoringOtherApps: true)
+        panel.presentAnimated()
+    }
+
+    @objc private func menuRequestAccessibility() {
+        _ = AccessibilityHelper.requestPermissionPrompt()
+        AccessibilityHelper.openAccessibilitySettings()
+    }
+
+    @objc private func menuOpenSettings() {
+        openSettings()
+    }
+
+    @objc private func menuOpenDataFolder() {
+        state.openDataFolder()
+    }
+
+    @objc private func menuQuit() {
+        NSApp.terminate(nil)
+    }
+}
+
+extension AppDelegate: NSMenuDelegate {
+    func menuWillOpen(_ menu: NSMenu) {
+        state.refreshAccessibility()
+        rebuildStatusMenu(menu)
+    }
+}
