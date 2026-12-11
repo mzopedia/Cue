@@ -84,6 +84,32 @@ struct LauncherView: View {
             }
 
             HStack(spacing: 4) {
+                if let pending = state.curatedSyncStatus.pendingUpdate {
+                    Button {
+                        state.applyPendingCuratedUpdate()
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "sparkles")
+                                .font(.system(size: 10.5, weight: .semibold))
+                            Text(pending.shortPillTitle)
+                                .font(.system(size: 11.5, weight: .medium))
+                        }
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 8)
+                        .frame(height: 26)
+                        .background(
+                            Capsule()
+                                .fill(colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.055))
+                        )
+                        .overlay(
+                            Capsule()
+                                .strokeBorder(colorScheme == .dark ? Color.white.opacity(0.14) : Color.black.opacity(0.10), lineWidth: 0.6)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .help("Git 仓库有作者精选 Prompt 更新（\(pending.menuSummary)），点击直接拉取合并，无需更新应用")
+                }
+
                 if let ready = state.updateStatus.readyUpdate {
                     Button {
                         state.installReadyUpdate()

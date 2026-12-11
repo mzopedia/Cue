@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "author": "mzopedia",
+  "updatedAt": "2026-12-11",
+  "prompts": [
+    {
+      "slug": "align-goals",
+      "title": "需求对齐",
+      "summary": "开干前先让 AI 用自己的话复述你的目标与问题，防止理解跑偏。",
+      "tags": [
+        "编程"
+      ],
+      "content": "restate in your own words what you think my goals are and what the problem i'm trying to solve is"
+    },
+    {
+      "slug": "first-principles-100x",
+      "title": "100x",
+      "summary": "从第一性原理出发，在不加资源、不降质量前提下寻找系统的 100 倍能力上限。",
+      "tags": [
+        "编程"
+      ],
+      "content": "我希望在不增加资源、不牺牲任何功能、正确性、稳定性和可维护性的前提下，把这个系统的{{ability}}能力提升100倍。\n请从第一性原理出发，重新审视整个系统。允许质疑所有现有的架构、技术选型和实现方式，甚至可以思考某些工作本身是否还有存在的必要。\n基于真实的代码和运行数据，寻找这个系统真正的性能极限。\n先充分探索，给我一份有证据、有收益评估、有验证方法的方案，暂时不要修改代码。"
+    },
+    {
+      "slug": "prune-agent-docs",
+      "title": "AI Agent 说明书瘦身",
+      "summary": "审计仓库内 AGENTS.md / skills / 规则文档，能转代码检查的转代码，并用盲测消融验证每段文字是否配得上上下文窗口。",
+      "tags": [
+        "编程"
+      ],
+      "content": "Audit all unstructured agent-facing text in this repo (AGENTS.md, skills, cursor rules, architecture/spec markdown docs) and replace as much of it as possible with executable code, types, lints, and tests. Then prove empirically what text actually earns its context window.\n\n1. Inventory: list every doc, rule, and skill file, its byte size, and classify each claim into:\n   - Restates code or types (delete)\n   - Mechanically enforceable (convert into a linter, compiler check, typed API, or test, then delete the prose)\n   - Irreducible judgment call (candidate to keep, only if concise)\n\n2. Prune and enforce: move enforceable rules into CI/lints/tests first, delete the dead prose, and shrink root instructions to only what automated checks cannot catch.\n\n3. Run a blinded ablation eval before keeping any remaining instructions/skills:\n   - Pick 1 to 2 representative real tasks from this repo with an objective rubric and stress tests.\n   - Pre-register a prune rule before running (for example: drop the larger text set unless its median beats the smaller set by at least 2 points).\n   - Run 3 fresh isolated replicates per condition on clean commits that differ ONLY in the text under test:\n     - A: full current instructions/skills\n     - B: domain-only instructions\n     - C: minimal root instructions only (0 skills/extra docs)\n   - Audit transcripts for leaks (verify which files were actually opened vs just sitting in the system prompt).\n   - Grade blinded diffs + built artifacts only (strip branch names, SHAs, and notes) using a separate judge model + automated probe tests.\n\n4. Report the scorecard, which docs/skills were never opened, where extra text hurt or helped, and delete everything that fails the pre-registered prune rule. Turn any recurring failure modes into tests or lints, not new prose."
+    },
+    {
+      "slug": "polish-motion",
+      "title": "优化产品动效",
+      "summary": "按「状态变化」全面审查产品动效，对齐苹果级克制、跟手、可打断与满帧体验。",
+      "tags": [
+        "编程"
+      ],
+      "content": "把项目的动效整体做到苹果那种细腻、丝滑的水准。你自己审查整个项目，同时也让{{model1}}当整个的方案、文案、交互顾问，审完直接做。\n怎么找：不要按部件去列，按\"状态变化\"去找。界面上任何东西的状态一变——出现、消失、移动、变大小、换内容、换图标、数值跳动、按下、悬停、加载、完成、出错——都问一句：这个变化用户看得懂吗？是突然跳过去的，还是有来有去、交代清楚了？顺着这个思路，大到页面切换，小到一个图标、一个数字、一个勾，都在范围里。\n好动效的标准：\n- 动效是在解释发生了什么：东西从哪来、到哪去、和什么有关，而不是装饰。\n- 整个项目一套语言：同一类变化用同一种曲线和节奏，项目里已有的统一下来，不要每处自己发明。\n- 克制：快、轻、不抢戏；用户反复做的操作要更快，宁可少动也不乱动。\n- 跟手、可打断：拖动和调整大小时直接跟手，动画进行中再次操作也能自然接上。\n- 不付性能代价：只动必要的东西，长内容里也要稳定满帧，自己量过再交付。\n- 不引入新问题：不抖、不闪、不重排、不溢出，尊重系统的\"减少动态效果\"。\n- 手机、窄窗口、宽屏、深浅色都要成立。\n做完以后让{{model2}}进行一下审查"
+    },
+    {
+      "slug": "polish-ux",
+      "title": "优化用户体验",
+      "summary": "以「复杂留给系统，不要留给用户」为准则，系统性审查并修复产品交互与文案细节。",
+      "tags": [
+        "编程"
+      ],
+      "content": "复杂应该留给我们系统，不要留给用户，用户体验至高无上。\n按这条原则审查我们整个项目，同时也让{{model1}}当整个的方案、文案、交互顾问，重点看：\n- 系统能判断的，不留给用户\n- 此刻没用的，就不出现\n- 能替人做的，就直接做\n- 同一件事，处处一样\n- 按下去有回应，再按能收回\n- 不打断人手上的事\n- 常用的好做，会丢东西的难误碰\n- 界面自己说明自己\n然后直接修好，修完亲手用一遍确认，再用{{model2}}帮忙做一下审查。"
+    }
+  ]
+}

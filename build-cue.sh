@@ -166,6 +166,11 @@ mkdir -p "$STAGE/Contents/MacOS" "$STAGE/Contents/Resources"
 cp "$BUILT_BIN" "$STAGE/Contents/MacOS/$APP_NAME"
 chmod 755 "$STAGE/Contents/MacOS/$APP_NAME"
 
+# Bundle author's curated prompts snapshot for offline first-launch seeding
+if [[ -f "$SCRIPT_DIR/prompts/curated.json" ]]; then
+  cp "$SCRIPT_DIR/prompts/curated.json" "$STAGE/Contents/Resources/curated-prompts.json"
+fi
+
 # Info.plist
 cat > "$STAGE/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>

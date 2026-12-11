@@ -27,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let justUpdatedTag = state.updateService.startupHousekeeping()
         state.updateService.configureAutoCheck(enabled: state.settings.autoCheckUpdates)
+        state.configureCuratedAutoCheck()
 
         // Gentle startup greeting HUD so the user immediately sees Cue is ready in the menu bar
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
@@ -54,6 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self else { return }
             self.registerHotKeys()
             self.state.updateService.configureAutoCheck(enabled: self.state.settings.autoCheckUpdates)
+            self.state.configureCuratedAutoCheck()
         }
         state.onDismissLauncher = { [weak self] in
             self?.hideLauncher(restoreFocus: true)
@@ -161,14 +163,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func rebuildStatusMenu(_ menu: NSMenu) {
         menu.removeAllItems()
 
+        var addedBanner = false
         if let ready = state.updateStatus.readyUpdate {
             let updateItem = NSMenuItem(
-                title: "✦ 重启并更新到 \(ready.tag)",
+                title: "✦ 重启并更新 Cue 到 \(ready.tag)",
                 action: #selector(menuInstallReadyUpdate),
                 keyEquivalent: ""
             )
             updateItem.target = self
             menu.addItem(updateItem)
+            addedBanner = true
+        }
+        if let pending = state.curatedSyncStatus.pendingUpdate {
+            let promptUpdateItem = NSMenuItem(
+                title: "✦ 拉取作者精选 Prompt（\(pending.menuSummary)）",
+                action: #selector(menuApplyPendingCurated),
+                keyEquivalent: ""
+            )
+            promptUpdateItem.target = self
+            menu.addItem(promptUpdateItem)
+            addedBanner = true
+        }
+        if addedBanner {
             menu.addItem(.separator())
         }
 
@@ -207,8 +223,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         accessItem.target = self
         menu.addItem(accessItem)
 
+        let syncCuratedItem = NSMenuItem(
+            title: state.curatedSyncStatus.isBusy ? "正在同步作者精选 Prompt…" : "同步作者精选 Prompt…",
+            action: state.curatedSyncStatus.isBusy ? nil : #selector(menuSyncCuratedPrompts),
+            keyEquivalent: ""
+        )
+        syncCuratedItem.target = self
+        menu.addItem(syncCuratedItem)
+
         let checkUpdateItem = NSMenuItem(
-            title: "检查更新…",
+            title: "检查应用更新…",
             action: #selector(menuCheckForUpdates),
             keyEquivalent: ""
         )
@@ -354,7 +378,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         let win = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 500, height: 520),
+            contentRect: NSRect(x: 0, y: 0, width: 520, height: 610),
             styleMask: [.titled, .closable, .miniaturizable],
             backing: .buffered,
             defer: false
@@ -532,6 +556,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func menuOpenSettings() {
         openSettings()
+    }
+
+    @objc private func menuSyncCuratedPrompts() {
+        state.syncCuratedPromptsManually()
+    }
+
+    @objc private func menuApplyPendingCurated() {
+        state.applyPendingCuratedUpdate()
     }
 
     @objc private func menuCheckForUpdates() {

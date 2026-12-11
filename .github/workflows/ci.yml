@@ -14,8 +14,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Check shell script syntax
-        run: bash -n build-cue.sh scripts/codesign-helper.sh scripts/doctor.sh
+      - name: Check script syntax and curated prompt catalog
+        run: |
+          bash -n build-cue.sh scripts/codesign-helper.sh scripts/doctor.sh
+          python3 -m py_compile scripts/render-prompts-readme.py
+          python3 scripts/render-prompts-readme.py --validate
 
       - name: Run CueCore unit tests
         run: swift test --disable-xctest

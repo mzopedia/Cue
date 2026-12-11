@@ -126,7 +126,7 @@ struct CueCoreTests {
         #expect(UpdateEngine.parseExpectedSHA256(fromSumsText: sums, filename: "missing.zip") == nil)
     }
 
-    @Test("CueSettings backwards-compatible decoding defaults autoCheckUpdates to true")
+    @Test("CueSettings backwards-compatible decoding defaults both independent update flags to true")
     func settingsBackwardsCompat() throws {
         let legacyJSON = """
         {
@@ -137,6 +137,214 @@ struct CueCoreTests {
         """.data(using: .utf8)!
         let decoded = try JSONDecoder().decode(CueSettings.self, from: legacyJSON)
         #expect(decoded.autoCheckUpdates == true)
+        #expect(decoded.autoCheckCuratedPrompts == true)
         #expect(decoded.promptVariablesBeforePaste == false)
+    }
+
+    @Test("Repo prompts/curated.json decodes cleanly with valid author prompts")
+    func repoCuratedCatalogValidates() throws {
+        let testFileURL = URL(fileURLWithPath: #filePath)
+        let repoRoot = testFileURL
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let catalogURL = repoRoot.appendingPathComponent("prompts/curated.json")
+        let data = try Data(contentsOf: catalogURL)
+        let catalog = try CuratedPromptEngine.decodeCatalog(from: data)
+
+        #expect(catalog.prompts.count >= 5)
+        let slugs = catalog.prompts.map(\.slug)
+        #expect(Set(slugs).count == slugs.count)
+        #expect(slugs.contains("align-goals"))
+        #expect(slugs.contains("first-principles-100x"))
+        #expect(slugs.contains("prune-agent-docs"))
+        #expect(slugs.contains("polish-motion"))
+        #expect(slugs.contains("polish-ux"))
+
+        let hundredX = try #require(catalog.prompts.first(where: { $0.slug == "first-principles-100x" }))
+        #expect(PromptEngine.extractVariables(from: hundredX.content) == ["ability"])
+
+        let motion = try #require(catalog.prompts.first(where: { $0.slug == "polish-motion" }))
+        #expect(PromptEngine.extractVariables(from: motion.content) == ["model1", "model2"])
+    }
+
+    @Test("Starter prompts load from author curated catalog with metadata")
+    func starterPromptsUseCuratedCatalog() {
+        let starters = PromptItem.starterPrompts()
+        #expect(starters.count == CuratedPromptEngine.fallbackCatalog.prompts.count)
+        #expect(starters.allSatisfy { $0.isCurated })
+        #expect(starters.allSatisfy { $0.displaySource == CuratedPromptEngine.defaultSourceTitle })
+        #expect(starters.first?.title == "需求对齐")
+    }
+
+    @Test("Curated merge adds new prompts, updates unmodified ones, protects local edits, and respects deletions")
+    func curatedMergeLifecycle() {
+        let v1 = CuratedPromptCatalog(
+            author: "mzopedia",
+            updatedAt: "2026-12-11",
+            prompts: [
+                CuratedPromptEntry(slug: "a", title: "Prompt A", content: "Content A v1", tags: ["编程"]),
+                CuratedPromptEntry(slug: "b", title: "Prompt B", content: "Content B v1", tags: ["编程"]),
+                CuratedPromptEntry(slug: "c", title: "Prompt C", content: "Content C v1", tags: ["编程"])
+            ]
+        )
+
+        // 1. Initial sync into empty library
+        let first = CuratedPromptEngine.merge(catalog: v1, into: [], syncState: CuratedSyncState())
+        #expect(first.addedCount == 3)
+        #expect(first.updatedCount == 0)
+        #expect(first.prompts.count == 3)
+
+        // Simulate user usage on A, local edit on B, and deleting C
+        var localPrompts = first.prompts
+        var syncState = first.syncState
+
+        let idxA = localPrompts.firstIndex(where: { $0.curatedSlug == "a" })!
+        let originalIDA = localPrompts[idxA].id
+        localPrompts[idxA].usageCount = 7
+        localPrompts[idxA].isPinned = true
+
+        let idxB = localPrompts.firstIndex(where: { $0.curatedSlug == "b" })!
+        localPrompts[idxB].content = "My customized B content"
+
+        localPrompts.removeAll { $0.curatedSlug == "c" }
+        syncState.markDismissed("c")
+
+        // 2. Upstream updates A, B, C and adds D (completely independent of app version)
+        let v2 = CuratedPromptCatalog(
+            author: "mzopedia",
+            updatedAt: "2026-12-12",
+            prompts: [
+                CuratedPromptEntry(slug: "a", title: "Prompt A", content: "Content A v2", tags: ["编程", "架构"]),
+                CuratedPromptEntry(slug: "b", title: "Prompt B", content: "Content B v2", tags: ["编程"]),
+                CuratedPromptEntry(slug: "c", title: "Prompt C", content: "Content C v2", tags: ["编程"]),
+                CuratedPromptEntry(slug: "d", title: "Prompt D", content: "Content D v1", tags: ["产品"])
+            ]
+        )
+
+        let second = CuratedPromptEngine.merge(catalog: v2, into: localPrompts, syncState: syncState)
+        #expect(second.addedCount == 1)
+        #expect(second.updatedCount == 1)
+        #expect(second.skippedCustomizedCount == 1)
+        #expect(second.skippedDismissedCount == 1)
+        #expect(second.prompts.count == 3) // A (updated), B (customized), D (added); C stays deleted
+
+        let updatedA = second.prompts.first(where: { $0.curatedSlug == "a" })!
+        #expect(updatedA.id == originalIDA)
+        #expect(updatedA.usageCount == 7)
+        #expect(updatedA.isPinned == true)
+        #expect(updatedA.content == "Content A v2")
+        #expect(updatedA.tags == ["编程", "架构"])
+
+        let preservedB = second.prompts.first(where: { $0.curatedSlug == "b" })!
+        #expect(preservedB.content == "My customized B content")
+        #expect(second.prompts.contains(where: { $0.curatedSlug == "c" }) == false)
+        #expect(second.prompts.contains(where: { $0.curatedSlug == "d" }) == true)
+
+        // 3. Explicit restore of dismissed prompts brings C back without duplicating A/B/D
+        let restored = CuratedPromptEngine.merge(
+            catalog: v2,
+            into: second.prompts,
+            syncState: second.syncState,
+            includeDismissed: true
+        )
+        #expect(restored.addedCount == 1)
+        #expect(restored.prompts.contains(where: { $0.curatedSlug == "c" }))
+        #expect(restored.syncState.dismissedSlugs.isEmpty)
+    }
+
+    @Test("Curated merge adopts pre-existing unlinked local prompts with matching content without duplicating")
+    func curatedMergeAdoptsExistingUnlinkedPrompts() {
+        let existingLocal = [
+            PromptItem(
+                title: "需求对齐",
+                content: "restate in your own words what you think my goals are and what the problem i'm trying to solve is",
+                tags: ["编程"],
+                usageCount: 5
+            )
+        ]
+        let originalID = existingLocal[0].id
+
+        let merged = CuratedPromptEngine.merge(
+            catalog: CuratedPromptEngine.fallbackCatalog,
+            into: existingLocal,
+            syncState: CuratedSyncState()
+        )
+
+        #expect(merged.linkedCount == 1)
+        #expect(merged.addedCount == CuratedPromptEngine.fallbackCatalog.prompts.count - 1)
+        #expect(merged.prompts.count == CuratedPromptEngine.fallbackCatalog.prompts.count)
+
+        let adopted = merged.prompts.first(where: { $0.id == originalID })!
+        #expect(adopted.curatedSlug == "align-goals")
+        #expect(adopted.usageCount == 5)
+        #expect(adopted.displaySource == CuratedPromptEngine.defaultSourceTitle)
+    }
+
+    @Test("PromptStorage persists curated-sync.json and decodes legacy prompts without curated fields")
+    func storageCuratedSyncAndLegacyDecode() throws {
+        let tmpDir = FileManager.default.temporaryDirectory.appendingPathComponent("cue-curated-test-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: tmpDir) }
+
+        let storage = PromptStorage(baseDirectory: tmpDir)
+        try storage.ensureDirectoryExists()
+
+        // Legacy prompts.json without curatedSlug/curatedContentHash
+        let legacyJSON = """
+        {
+          "prompts": [
+            {
+              "content": "legacy body",
+              "createdAt": "2026-12-10T08:00:00Z",
+              "id": "BD0D4921-74DD-448E-8B71-62539F18263B",
+              "isPinned": false,
+              "tags": ["编程"],
+              "title": "旧数据",
+              "updatedAt": "2026-12-10T08:00:00Z",
+              "usageCount": 2
+            }
+          ],
+          "schemaVersion": 1,
+          "updatedAt": "2026-12-10T08:00:00Z"
+        }
+        """.data(using: .utf8)!
+        try legacyJSON.write(to: storage.promptsURL)
+
+        let loaded = try storage.loadPrompts()
+        #expect(loaded.count == 1)
+        #expect(loaded[0].curatedSlug == nil)
+        #expect(loaded[0].usageCount == 2)
+
+        var syncState = CuratedSyncState(
+            lastSyncedAt: Date(timeIntervalSince1970: 1_765_400_000),
+            catalogUpdatedAt: "2026-12-11",
+            etag: "\"abc123\"",
+            dismissedSlugs: ["polish-ux"],
+            knownSlugs: ["align-goals", "polish-ux"]
+        )
+        syncState.markDismissed("100x")
+        try storage.saveCuratedSyncState(syncState)
+
+        let reloadedSync = storage.loadCuratedSyncState()
+        #expect(reloadedSync.etag == "\"abc123\"")
+        #expect(reloadedSync.dismissedSlugs == ["100x", "polish-ux"])
+        #expect(reloadedSync.catalogUpdatedAt == "2026-12-11")
+    }
+
+    @Test("Contributor attribution formats community handles cleanly while keeping author default")
+    func curatedContributorAttribution() {
+        let authorEntry = CuratedPromptEntry(slug: "mine", title: "Own", content: "Body", author: "mzopedia")
+        let handleEntry = CuratedPromptEntry(slug: "comm-1", title: "Comm", content: "Body", author: "alice")
+        let atHandleEntry = CuratedPromptEntry(slug: "comm-2", title: "Comm2", content: "Body", author: "@bob-dev")
+        let displayEntry = CuratedPromptEntry(slug: "comm-3", title: "Comm3", content: "Body", author: "张三")
+
+        #expect(CuratedPromptEngine.resolvedSourceTitle(for: authorEntry, catalogAuthor: "mzopedia") == "作者精选")
+        #expect(CuratedPromptEngine.resolvedSourceTitle(for: handleEntry, catalogAuthor: "mzopedia") == "精选 · @alice")
+        #expect(CuratedPromptEngine.resolvedSourceTitle(for: atHandleEntry, catalogAuthor: "mzopedia") == "精选 · @bob-dev")
+        #expect(CuratedPromptEngine.resolvedSourceTitle(for: displayEntry, catalogAuthor: "mzopedia") == "精选 · 张三")
+
+        let item = CuratedPromptEngine.makePromptItem(from: handleEntry, author: "mzopedia")
+        #expect(item.displaySource == "精选 · @alice")
+        #expect(CuratedPromptEngine.submitPromptURL().absoluteString == "https://github.com/mzopedia/Cue/issues/new?template=submit_prompt.yml")
     }
 }

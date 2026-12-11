@@ -57,6 +57,7 @@ public struct CueSettings: Codable, Equatable, Sendable {
     public var promptVariablesBeforePaste: Bool
     public var captureBrowserSource: Bool
     public var autoCheckUpdates: Bool
+    public var autoCheckCuratedPrompts: Bool
 
     public init(
         launcherHotKey: HotKeyCombo = .defaultLauncher,
@@ -64,7 +65,8 @@ public struct CueSettings: Codable, Equatable, Sendable {
         autoPasteOnSelect: Bool = true,
         promptVariablesBeforePaste: Bool = true,
         captureBrowserSource: Bool = true,
-        autoCheckUpdates: Bool = true
+        autoCheckUpdates: Bool = true,
+        autoCheckCuratedPrompts: Bool = true
     ) {
         self.launcherHotKey = launcherHotKey
         self.captureHotKey = captureHotKey
@@ -72,6 +74,7 @@ public struct CueSettings: Codable, Equatable, Sendable {
         self.promptVariablesBeforePaste = promptVariablesBeforePaste
         self.captureBrowserSource = captureBrowserSource
         self.autoCheckUpdates = autoCheckUpdates
+        self.autoCheckCuratedPrompts = autoCheckCuratedPrompts
     }
 
     enum CodingKeys: String, CodingKey {
@@ -81,6 +84,7 @@ public struct CueSettings: Codable, Equatable, Sendable {
         case promptVariablesBeforePaste
         case captureBrowserSource
         case autoCheckUpdates
+        case autoCheckCuratedPrompts
     }
 
     public init(from decoder: Decoder) throws {
@@ -91,5 +95,6 @@ public struct CueSettings: Codable, Equatable, Sendable {
         self.promptVariablesBeforePaste = try c.decodeIfPresent(Bool.self, forKey: .promptVariablesBeforePaste) ?? true
         self.captureBrowserSource = try c.decodeIfPresent(Bool.self, forKey: .captureBrowserSource) ?? true
         self.autoCheckUpdates = try c.decodeIfPresent(Bool.self, forKey: .autoCheckUpdates) ?? true
+        self.autoCheckCuratedPrompts = try c.decodeIfPresent(Bool.self, forKey: .autoCheckCuratedPrompts) ?? true
     }
 }

@@ -5,3 +5,5 @@
 dist/
 release-artifacts/
 dmg-root/
+__pycache__/
+*.pyc

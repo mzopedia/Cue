@@ -1,0 +1,73 @@
+name: Submit a Prompt / 投稿精选 Prompt
+description: Share a battle-tested prompt you actually use for Cue's curated prompt library
+title: "[Prompt]: "
+labels: ["prompt"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢分享你的实战 Prompt！Cue 的精选库走**克制、高密度**路线，不堆砌全网搬运的「扮演资深专家」模板，优先收录你日常反复自用、确实能明显提升输出质量的 Prompt。
+
+        如果你熟悉 Git，也可以直接修改 `prompts/curated.json` 提 PR；合入 `main` 后所有 Cue 用户无需升级 App 即可拉取到你的 Prompt（并展示你的署名）。
+
+  - type: input
+    id: title
+    attributes:
+      label: Prompt 标题 / Title
+      description: 简短直观的名称（建议 2–12 字），会显示在 Cue 左侧列表。
+      placeholder: 例如：100x、需求对齐、深度复盘
+    validations:
+      required: true
+
+  - type: input
+    id: summary
+    attributes:
+      label: 一句话简介 / Summary
+      description: 说明这条 Prompt 解决什么问题、适合什么场景。
+      placeholder: 例如：开干前先让 AI 用自己的话复述目标与问题，防止理解跑偏。
+    validations:
+      required: true
+
+  - type: textarea
+    id: content
+    attributes:
+      label: Prompt 完整正文 / Prompt Content
+      description: 请去掉项目私密信息；动态替换项请用 `{{变量名}}` 写法（Cue 会自动识别并弹出快捷填空条）。
+      placeholder: 在这里粘贴完整 Prompt 正文…
+    validations:
+      required: true
+
+  - type: input
+    id: tags
+    attributes:
+      label: 建议标签 / Tags
+      description: 1–2 个单层简短标签，用逗号或空格分隔。
+      placeholder: 编程, 产品, 写作, 思考, 学习
+    validations:
+      required: true
+
+  - type: textarea
+    id: rationale
+    attributes:
+      label: 为什么它好用？/ Why it works in practice
+      description: 分享你真实使用它的场景或它带来的具体效果变化（帮助筛选高信噪比 Prompt）。
+      placeholder: 例如：每次开始复杂重构前先发这条，能提前暴露 AI 对约束条件的误解…
+    validations:
+      required: true
+
+  - type: input
+    id: attribution
+    attributes:
+      label: 署名（可选）/ Attribution (Optional)
+      description: 希望显示在 Cue 与 prompts/README.md 中的 GitHub 用户名或昵称；留空默认使用你的 GitHub 账号。
+      placeholder: "@your-github-handle"
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: agreement
+    attributes:
+      label: 确认事项 / Checklist
+      options:
+        - label: 该 Prompt 不含私密/敏感信息，同意以 MIT 协议公开发布到 Cue 精选库中。
+          required: true

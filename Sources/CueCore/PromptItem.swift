@@ -13,6 +13,8 @@ public struct PromptItem: Identifiable, Codable, Hashable, Sendable {
     public var createdAt: Date
     public var updatedAt: Date
     public var lastUsedAt: Date?
+    public var curatedSlug: String?
+    public var curatedContentHash: String?
 
     public init(
         id: UUID = UUID(),
@@ -26,7 +28,9 @@ public struct PromptItem: Identifiable, Codable, Hashable, Sendable {
         usageCount: Int = 0,
         createdAt: Date = Date(),
         updatedAt: Date = Date(),
-        lastUsedAt: Date? = nil
+        lastUsedAt: Date? = nil,
+        curatedSlug: String? = nil,
+        curatedContentHash: String? = nil
     ) {
         self.id = id
         self.title = title
@@ -40,6 +44,8 @@ public struct PromptItem: Identifiable, Codable, Hashable, Sendable {
         self.createdAt = createdAt
         self.updatedAt = updatedAt
         self.lastUsedAt = lastUsedAt
+        self.curatedSlug = curatedSlug?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
+        self.curatedContentHash = curatedContentHash?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
     }
 
     public var variables: [String] {
@@ -58,7 +64,14 @@ public struct PromptItem: Identifiable, Codable, Hashable, Sendable {
         return nil
     }
 
+    public var isCurated: Bool {
+        curatedSlug != nil
+    }
+
     public var displaySource: String? {
+        if isCurated, let title = sourceTitle, !title.isEmpty {
+            return title
+        }
         if let domain = sourceDomain {
             return domain
         }
@@ -97,53 +110,15 @@ public struct PromptItem: Identifiable, Codable, Hashable, Sendable {
 }
 
 public extension PromptItem {
-    static func starterPrompts(now: Date = Date()) -> [PromptItem] {
-        [
-            PromptItem(
-                title: "毒舌产品总监",
-                content: "请以一个挑剔但一针见血的产品总监视角，拆解 {{产品或想法}} 最致命的 3 个漏洞。不要客套，直接指出问题本质，并给出更轻量的替代方案。",
-                tags: ["产品", "思考"],
-                sourceTitle: "Prompt 精选",
-                sourceURL: "https://x.com",
-                sourceApp: "Safari",
-                isPinned: true,
-                createdAt: now.addingTimeInterval(-3600),
-                updatedAt: now.addingTimeInterval(-3600)
-            ),
-            PromptItem(
-                title: "费曼直觉翻译官",
-                content: "把下面这段硬核概念用「厨房做菜」或日常生活的比喻讲给高中生听，严禁堆砌专业术语，最后给一个 20 字以内的核心直觉：{{概念}}",
-                tags: ["学习"],
-                sourceTitle: "Feynman Intuition Prompt",
-                sourceURL: "https://reddit.com",
-                sourceApp: "Safari",
-                isPinned: false,
-                createdAt: now.addingTimeInterval(-7200),
-                updatedAt: now.addingTimeInterval(-7200)
-            ),
-            PromptItem(
-                title: "代码审稿 · 只挑大坑",
-                content: "审查以下 {{语言}} 代码：忽略命名风格与格式琐事，只指出竞态条件、空值/边界崩溃、资源泄漏和隐蔽性能陷阱，并给出最小修复补丁。",
-                tags: ["编程"],
-                sourceTitle: "Code Review Focus",
-                sourceURL: "https://github.com",
-                sourceApp: "Safari",
-                isPinned: false,
-                createdAt: now.addingTimeInterval(-10800),
-                updatedAt: now.addingTimeInterval(-10800)
-            ),
-            PromptItem(
-                title: "去 AI 味自然改写",
-                content: "把下面这段文字改写成发给熟人同事的自然中文口吻：删掉「赋能、抓手、总而言之、值得注意的是」这类模板套话，保留全部关键信息与判断，句式长短有节奏。",
-                tags: ["写作"],
-                sourceTitle: "De-AI Rewrite",
-                sourceURL: "https://v2ex.com",
-                sourceApp: "Safari",
-                isPinned: false,
-                createdAt: now.addingTimeInterval(-14400),
-                updatedAt: now.addingTimeInterval(-14400)
+    static func starterPrompts(now: Date = Date(), bundle: Bundle = .main) -> [PromptItem] {
+        let catalog = CuratedPromptEngine.loadBundledCatalog(bundle: bundle)
+        return catalog.prompts.enumerated().map { index, entry in
+            CuratedPromptEngine.makePromptItem(
+                from: entry,
+                author: catalog.author,
+                createdAt: now.addingTimeInterval(-Double(index + 1) * 60)
             )
-        ]
+        }
     }
 }
 

@@ -14,7 +14,7 @@ enum PreviewExporter {
         let state = AppState(storage: PromptStorage(baseDirectory: tmpStoreDir))
         state.accessibilityGranted = true
         state.prompts = PromptItem.starterPrompts()
-        state.selectedID = state.prompts.first?.id
+        state.selectedID = state.prompts.first(where: { $0.curatedSlug == "first-principles-100x" })?.id ?? state.prompts.first?.id
 
         // 1. Launcher Light
         let launcherLight = makeBackdrop(dark: false, width: 860, height: 560) {
@@ -46,14 +46,14 @@ enum PreviewExporter {
 
         // 3. Quick Capture (⌥⌘S) Light
         state.prepareCapture(payload: CapturedPayload(
-            text: "请以一个挑剔但一针见血的产品总监视角，拆解 {{产品或想法}} 最致命的 3 个漏洞。不要客套，直接指出问题本质，并给出更轻量的替代方案。",
+            text: "我希望在不增加资源、不牺牲任何功能、正确性、稳定性和可维护性的前提下，把这个系统的{{ability}}能力提升100倍。\n请从第一性原理出发，重新审视整个系统。允许质疑所有现有的架构、技术选型和实现方式，甚至可以思考某些工作本身是否还有存在的必要。\n基于真实的代码和运行数据，寻找这个系统真正的性能极限。\n先充分探索，给我一份有证据、有收益评估、有验证方法的方案，暂时不要修改代码。",
             origin: .selection,
             sourceApp: "Safari",
-            sourceTitle: "X Post",
-            sourceURL: "https://x.com/explore"
+            sourceTitle: "Cue 作者精选 Prompt",
+            sourceURL: "https://github.com/mzopedia/Cue/blob/main/prompts/README.md#first-principles-100x"
         ))
-        state.captureDraftTitle = "毒舌产品总监"
-        state.captureDraftTags = ["产品", "思考"]
+        state.captureDraftTitle = "100x"
+        state.captureDraftTags = ["编程"]
 
         let captureLight = makeBackdrop(dark: false, width: 620, height: 470) {
             QuickCaptureView(state: state)

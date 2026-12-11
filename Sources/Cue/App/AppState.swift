@@ -45,9 +45,12 @@ final class AppState: ObservableObject {
     @Published var launcherHotKeyConflict: Bool = false
     @Published var captureHotKeyConflict: Bool = false
     @Published var updateStatus: UpdateStatus = .idle
+    @Published var curatedSyncState: CuratedSyncState
+    @Published var curatedSyncStatus: CuratedSyncStatus = .idle
 
     let storage: PromptStorage
     let updateService = UpdateService()
+    let curatedPromptService = CuratedPromptService()
     private var cancellables = Set<AnyCancellable>()
     var onSettingsChanged: (() -> Void)?
     var onDeliverPrompt: ((String, Bool) -> Void)?
@@ -60,12 +63,20 @@ final class AppState: ObservableObject {
         self.storage = storage
         self.settings = storage.loadSettings()
         self.prompts = (try? storage.loadPrompts()) ?? PromptItem.starterPrompts()
+        self.curatedSyncState = storage.loadCuratedSyncState()
         self.selectedID = filteredPrompts.first?.id
 
         updateService.$status
             .receive(on: DispatchQueue.main)
             .sink { [weak self] newStatus in
                 self?.updateStatus = newStatus
+            }
+            .store(in: &cancellables)
+
+        curatedPromptService.$status
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] newStatus in
+                self?.curatedSyncStatus = newStatus
             }
             .store(in: &cancellables)
     }
@@ -78,6 +89,90 @@ final class AppState: ObservableObject {
         if let errorMsg = updateService.installReadyUpdate() {
             onShowToast?(errorMsg)
         }
+    }
+
+    var curatedInLibraryCount: Int {
+        prompts.filter(\.isCurated).count
+    }
+
+    var dismissedCuratedCount: Int {
+        curatedSyncState.dismissedSlugs.count
+    }
+
+    func configureCuratedAutoCheck() {
+        curatedPromptService.configureAutoCheck(enabled: settings.autoCheckCuratedPrompts) { [weak self] in
+            guard let self else { return ([], CuratedSyncState()) }
+            return (self.prompts, self.curatedSyncState)
+        }
+    }
+
+    func syncCuratedPromptsManually(includeDismissed: Bool = false) {
+        curatedPromptService.syncNow(
+            includeDismissed: includeDismissed,
+            currentPrompts: { [weak self] in self?.prompts ?? [] },
+            currentSyncState: { [weak self] in self?.curatedSyncState ?? CuratedSyncState() },
+            onMerged: { [weak self] merged, catalog, etag in
+                self?.applyCuratedMerge(merged, catalog: catalog, etag: etag, showToast: true)
+            },
+            onError: { [weak self] message in
+                self?.onShowToast?("同步作者精选失败：\(message)")
+            }
+        )
+    }
+
+    func applyPendingCuratedUpdate() {
+        guard let pending = curatedSyncStatus.pendingUpdate else {
+            syncCuratedPromptsManually()
+            return
+        }
+        let merged = CuratedPromptEngine.merge(
+            catalog: pending.catalog,
+            into: prompts,
+            syncState: curatedSyncState,
+            includeDismissed: false,
+            repo: curatedPromptService.repo
+        )
+        applyCuratedMerge(merged, catalog: pending.catalog, etag: pending.etag, showToast: true)
+        curatedPromptService.markSyncCompleted(merged: merged, catalog: pending.catalog)
+    }
+
+    private func applyCuratedMerge(
+        _ result: CuratedMergeResult,
+        catalog: CuratedPromptCatalog,
+        etag: String?,
+        showToast: Bool
+    ) {
+        if result.hasStorageChanges {
+            prompts = result.prompts
+            persistPrompts()
+        }
+        var nextState = result.syncState
+        if let etag, !etag.isEmpty {
+            nextState.etag = etag
+        }
+        curatedSyncState = nextState
+        persistCuratedSyncState()
+        ensureValidSelection()
+
+        if showToast {
+            onShowToast?(Self.formatCuratedSyncToast(result: result, catalogCount: catalog.prompts.count))
+        }
+    }
+
+    private static func formatCuratedSyncToast(result: CuratedMergeResult, catalogCount: Int) -> String {
+        if result.addedCount > 0 && result.updatedCount > 0 {
+            return "已同步作者精选：新增 \(result.addedCount) 条，修订 \(result.updatedCount) 条"
+        }
+        if result.addedCount > 0 {
+            return "已同步作者精选：新增 \(result.addedCount) 条"
+        }
+        if result.updatedCount > 0 {
+            return "已同步作者精选：修订 \(result.updatedCount) 条"
+        }
+        if result.skippedCustomizedCount > 0 {
+            return "作者精选已是最新（已保留你修改的 \(result.skippedCustomizedCount) 条）"
+        }
+        return "作者精选已是最新（共 \(catalogCount) 条）"
     }
 
     var allTags: [String] {
@@ -265,6 +360,7 @@ final class AppState: ObservableObject {
         prompts[idx].sourceURL = sourceURL?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
         prompts[idx].updatedAt = Date()
         persistPrompts()
+        curatedPromptService.refreshPendingAgainstLiveState(prompts: prompts, syncState: curatedSyncState)
         isEditing = false
         isCreatingNew = false
         onShowToast?("已保存修改")
@@ -297,8 +393,13 @@ final class AppState: ObservableObject {
     func deletePrompt(id: UUID) {
         let visibleBefore = filteredPrompts
         let idxBefore = visibleBefore.firstIndex(where: { $0.id == id })
+        if let deletedSlug = prompts.first(where: { $0.id == id })?.curatedSlug {
+            curatedSyncState.markDismissed(deletedSlug)
+            persistCuratedSyncState()
+        }
         prompts.removeAll { $0.id == id }
         persistPrompts()
+        curatedPromptService.refreshPendingAgainstLiveState(prompts: prompts, syncState: curatedSyncState)
         isEditing = false
         isCreatingNew = false
         isFillingVariables = false
@@ -347,5 +448,9 @@ final class AppState: ObservableObject {
 
     private func persistPrompts() {
         try? storage.savePrompts(prompts)
+    }
+
+    private func persistCuratedSyncState() {
+        try? storage.saveCuratedSyncState(curatedSyncState)
     }
 }

@@ -5,7 +5,7 @@
 <h1 align="center">Cue</h1>
 
 <p align="center">
-  轻量、原生的 macOS Prompt 收藏与快取工具。<br />
+  轻量、原生的 macOS Prompt 收藏与快取工具，内置作者实战精选 Prompt 库。<br />
   日常逛网页遇到好玩的 Prompt 随手一按收入库，在任何地方两下按键即可取出直贴。
 </p>
 
@@ -46,9 +46,29 @@
 - **快捷键一键收存 (`⌥⌘S`)**：优先直接抓取选中文本（保留原剪贴板），未选中时自动读取当前剪贴板；自动记录 Safari、Chrome、Arc、Brave、Edge 等浏览器当前页面出处。
 - **`{{变量}}` 行内快捷填空**：当 Prompt 正文包含 `{{产品或想法}}` 等占位符时，按回车直接在右侧弹出迷你填空条，实时预览替换效果后一键粘贴成品。
 - **行内新建与编辑 (`⌘N` / `⌘E`)**：无需切换笨重窗口，直接在双栏面板里随手改标题、正文、标签或出处链接。
+- **作者精选 Prompt 库（独立于 App 版本更新）**：仓库直接公开作者日常打磨的实战 Prompt（[`prompts/README.md`](prompts/README.md)），首次安装开箱即用；**无需升级 App**，随时可从菜单栏或设置页直接拉取 Git `main` 上新增与修订的 Prompt，增量合并不覆盖你的本地修改，也不复活已删除条目。
 - **纯本地、零监控**：无账号、无遥测，也不后台持续监听剪贴板；数据以可读 JSON 保存在 `~/Library/Application Support/Cue/prompts.json`，支持一键导出 Markdown。
-- **静默自动检测更新 + 原子冷替换**：参考 hakimi 更新体验，走公开页面探测最新版本（零 GitHub API 限流），后台沙盒静默下载并严格校验 SHA-256、自动沿用自定义图标与本机 `Cue Local Codesign` 持久签名（升级不丢辅助功能权限）；**只有全部校验通过**才在顶栏与菜单栏亮起轻提示，点击后通过脱离式进程完成 APFS 原子换包与自动回滚重启。
+- **静默自动检测应用更新 + 原子冷替换**：参考 hakimi 更新体验，走公开页面探测最新 Release（零 GitHub API 限流），后台沙盒静默下载并严格校验 SHA-256、自动沿用自定义图标与本机 `Cue Local Codesign` 持久签名（升级不丢辅助功能权限）；**只有全部校验通过**才在顶栏与菜单栏亮起轻提示，点击后通过脱离式进程完成 APFS 原子换包与自动回滚重启。与 Prompt 库拉取完全解耦，各自独立开关。
 - **一键本地构建与持久化签名**：单条命令即可编译、通过本机持久化证书签名（重新编译升级不丢系统辅助功能权限）、原子替换安装到 `/Applications/Cue.app` 并自动启动。
+
+## 作者精选 Prompt（独立于 App 随时同步）
+
+除了 macOS 客户端本身，这个仓库也直接维护作者本人日常高频使用的实战 Prompt（数据源为 [`prompts/curated.json`](prompts/curated.json)，完整正文可直接查看 [**`prompts/README.md`**](prompts/README.md)）：
+
+| Prompt | 标签 | 变量占位符 | 解决什么问题 |
+|---|---|---|---|
+| [需求对齐](prompts/README.md#align-goals) | `#编程` | — | 开干前先让 AI 用自己的话复述你的目标与问题，防止理解跑偏 |
+| [100x](prompts/README.md#first-principles-100x) | `#编程` | `{{ability}}` | 从第一性原理出发，不加资源、不降质量地探索系统 100 倍能力上限 |
+| [AI Agent 说明书瘦身](prompts/README.md#prune-agent-docs) | `#编程` | — | 审计仓库内 `AGENTS.md` / skills / 规则文档，能转代码检查的转代码，并用盲测消融验证文字价值 |
+| [优化产品动效](prompts/README.md#polish-motion) | `#编程` | `{{model1}}` `{{model2}}` | 按「状态变化」全面审查产品动效，做到苹果级克制、跟手、可打断与满帧 |
+| [优化用户体验](prompts/README.md#polish-ux) | `#编程` | `{{model1}}` `{{model2}}` | 以「复杂留给系统，不要留给用户」为准则，系统性审查并修复交互体验 |
+
+**Prompt 更新与应用更新完全分离**：
+- 即使不装 App，也可以直接在 [`prompts/README.md`](prompts/README.md) 浏览复制。
+- 在 Cue 中，Prompt 同步走 Git `main` 的 `prompts/curated.json`，与应用二进制 Release 完全解耦：作者往仓库新增或修订 Prompt 后，**无需等待或升级 App 版本**，点击菜单栏「**同步作者精选 Prompt…**」或顶栏轻提示即可一键增量合并。
+- 合并策略严格非破坏：保留你在本地修改过的任何 Prompt，也不会反复塞回你手动删除过的条目（如需找回可在设置里一键恢复）。
+
+**欢迎贡献你的 Prompt**：如果你也有日常高频自用、信息密度高的实战 Prompt，可以通过 [投稿表单（Issue）](https://github.com/mzopedia/Cue/issues/new?template=submit_prompt.yml) 提交，或直接修改 [`prompts/curated.json`](prompts/curated.json) 提 PR（可选填 `"author": "@你的GitHub账号"`，合入后会在页面与 Cue 客户端中展示你的署名，所有用户无需升级 App 即可拉取）。详见 [CONTRIBUTING.md](CONTRIBUTING.md#contributing-a-prompt)。
 
 ## 快速安装
 
@@ -114,7 +134,7 @@ shasum -a 256 --ignore-missing -c Cue-v*-SHA256SUMS.txt
 
 - **辅助功能权限（可选）**：仅用于按 `⌥⌘S` 时直接抓选区，以及按 `↩` 时自动粘贴回原应用。未授权时仍可正常读取剪贴板并复制后手动 `⌘V`。从菜单栏 Cue 图标进入设置即可一键引导开启。
 - **自动化权限（可选）**：仅在浏览器中按 `⌥⌘S` 时读取当前标签页标题与链接，可在设置中随时关闭。
-- **数据存储**：`~/Library/Application Support/Cue/prompts.json` 与 `settings.json`，绝不上传本机 Prompt 数据；唯一可选联网行为是检查 `github.com/mzopedia/Cue/releases` 更新（可在设置关闭）。详见 [SECURITY.md](SECURITY.md)。
+- **数据存储**：`~/Library/Application Support/Cue/prompts.json`、`settings.json` 与 `curated-sync.json`，绝不上传本机 Prompt 数据；仅有的两项可选只读联网行为分别是检查 `github.com/mzopedia/Cue/releases` 应用更新，以及从 `raw.githubusercontent.com/mzopedia/Cue/main/prompts/curated.json` 拉取作者精选 Prompt（均可在设置中各自独立关闭）。详见 [SECURITY.md](SECURITY.md)。
 
 ## 本地开发与测试
 

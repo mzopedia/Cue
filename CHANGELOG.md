@@ -5,6 +5,20 @@ All notable changes to Cue will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Author's Curated Prompt Library (`prompts/`)**:
+  - Replaced placeholder starter prompts with the author's 5 real-world prompts (`需求对齐`, `100x`, `AI Agent 说明书瘦身`, `优化产品动效`, `优化用户体验`), backed by `prompts/curated.json` and auto-rendered `prompts/README.md`.
+  - Bundled `prompts/curated.json` into `Cue.app/Contents/Resources/curated-prompts.json` during builds so fresh installs work offline out of the box.
+- **Independent Git Prompt Sync (Decoupled from App Releases)**:
+  - Pulls `prompts/curated.json` directly from Git `main` using `ETag` conditional requests (zero GitHub API rate limit) — users can get new and revised prompts anytime **without upgrading Cue.app**.
+  - Strictly non-destructive incremental merge: updates only unmodified curated entries (preserving `id`, pin state, and usage stats), never overwrites local edits, never resurrects deleted curated entries (with optional one-click restore in Settings), and adopts pre-existing matching local prompts without duplicating.
+  - Separate Settings section (`作者精选 Prompt` vs `应用更新`), separate auto-check toggle (`autoCheckCuratedPrompts`), separate Menu Bar action, and non-intrusive Launcher pill when new curated prompts are available.
+- **Prompt Contribution Workflow**:
+  - Added optional per-entry `author` attribution in `prompts/curated.json` (surfaced in both `prompts/README.md` and Cue's source label as `精选 · @handle`).
+  - Added GitHub Prompt Submission Issue Form (`.github/ISSUE_TEMPLATE/submit_prompt.yml`), PR template checklist, in-app `投稿你的 Prompt ↗` link in Settings, and automatic `prompts/README.md` regeneration workflow on `main`.
+
 ## [0.2.0] - 2026-12-10
 
 ### Added

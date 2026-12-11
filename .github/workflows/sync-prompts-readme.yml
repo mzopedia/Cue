@@ -1,0 +1,36 @@
+name: Sync Curated Prompts README
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "prompts/curated.json"
+      - "scripts/render-prompts-readme.py"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  render-readme:
+    name: Render prompts/README.md
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Regenerate prompts/README.md
+        run: python3 scripts/render-prompts-readme.py
+
+      - name: Commit updated prompts/README.md if changed
+        run: |
+          if git diff --quiet prompts/README.md; then
+            echo "prompts/README.md is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add prompts/README.md
+          git commit -m "chore(prompts): regenerate prompts/README.md [skip ci]"
+          git push
