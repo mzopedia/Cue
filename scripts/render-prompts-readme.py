@@ -62,13 +62,13 @@ def render_markdown(catalog: dict) -> str:
     submit_issue_url = f"https://github.com/{REPO_SLUG}/issues/new?template=submit_prompt.yml"
 
     lines: list[str] = [
-        "<!-- This file is auto-generated from prompts/curated.json. Edit curated.json instead. -->",
+        "<!-- 本文件由 prompts/curated.json 自动生成，请直接编辑 curated.json。 -->",
         "",
-        f"# Cue 精选 Prompt 库（by {author} & 社区贡献者）",
+        f"# Cue 精选 Prompt 库（{author} & 社区贡献）",
         "",
         "这里是 Cue 作者日常实战收集与打磨的个人 Prompt 集（也欢迎你投稿自己高频自用的好 Prompt），既可以直接在这里浏览复制，也会作为 Cue 新安装时的默认精选库。",
         "",
-        f"> **独立于 App 版本更新**：在 Cue 中，你无需升级应用，随时可以通过菜单栏「**同步作者精选 Prompt…**」或「**设置 → 作者精选 Prompt → 拉取最新 Prompt**」直接从 Git `main` 分支拉取这里的新增与修订内容。本地修改过的条目不会被覆盖，删除过的条目也不会被重复塞回。",
+        "> **独立于 App 版本更新**：在 Cue 中，你无需升级应用，随时可以通过菜单栏「**同步作者精选 Prompt…**」或「**设置 → 作者精选 Prompt → 拉取最新 Prompt**」直接从 Git `main` 分支拉取这里的新增与修订内容。本地修改过的条目不会被覆盖，删除过的条目也不会被重复塞回。",
         "",
     ]
 
@@ -142,7 +142,7 @@ def render_markdown(catalog: dict) -> str:
             meta.append("变量：" + "、".join(f"`{{{{{v}}}}}`" for v in variables))
         if contributor:
             meta.append(f"贡献者：{contributor}")
-        meta.append(f"slug: `{slug}`")
+        meta.append(f"标识：`{slug}`")
         lines.append("> " + " · ".join(meta))
         lines.append("")
 
@@ -164,7 +164,7 @@ def render_markdown(catalog: dict) -> str:
     lines.append("- **可直接复用**：已去掉个人或项目私密信息，换个项目也能拿来就用。")
     lines.append("")
     lines.append("**两种投稿方式**：")
-    lines.append(f"1. **零门槛表单投稿（推荐）**：直接填写 [Submit a Prompt Issue 表单]({submit_issue_url})。")
+    lines.append(f"1. **零门槛表单投稿（推荐）**：直接填写 [Prompt 投稿表单]({submit_issue_url})。")
     lines.append("2. **直接提 PR**：在 [`prompts/curated.json`](curated.json) 的 `prompts` 数组里追加一条记录并提 PR（无需本地构建 macOS App，合入 `main` 后会自动重新生成本页）：")
     lines.append("")
     lines.append("```json")
@@ -172,13 +172,13 @@ def render_markdown(catalog: dict) -> str:
     lines.append('  "slug": "your-prompt-slug",')
     lines.append('  "title": "你的 Prompt 标题",')
     lines.append('  "summary": "一句话说明解决什么问题。",')
-    lines.append('  "author": "@your-github-handle",')
+    lines.append('  "author": "@你的GitHub账号",')
     lines.append('  "tags": ["编程"],')
     lines.append('  "content": "完整 Prompt 正文，可使用 {{变量}} 占位符。"')
     lines.append("}")
     lines.append("```")
     lines.append("")
-    lines.append("> 署名说明：填了 `author` 后，合并进主库时会在本页与 Cue 客户端的出处栏显示你的署名（例如 `精选 · @your-github-handle`）。")
+    lines.append("> 署名说明：填了 `author` 后，合并进主库时会在本页与 Cue 客户端的出处栏显示你的署名（例如 `精选 · @你的GitHub账号`）。")
     lines.append("")
     lines.append("## 维护说明")
     lines.append("")

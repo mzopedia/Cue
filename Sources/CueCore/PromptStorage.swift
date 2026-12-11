@@ -118,7 +118,7 @@ public final class PromptStorage: @unchecked Sendable {
     }
 
     public func exportMarkdown(prompts: [PromptItem]) -> String {
-        var lines: [String] = ["# Cue Prompt Library", ""]
+        var lines: [String] = ["# Cue Prompt 收藏库", ""]
         for item in prompts {
             lines.append("## \(item.title)")
             var meta: [String] = []

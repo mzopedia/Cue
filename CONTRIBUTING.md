@@ -1,78 +1,76 @@
-# Contributing to Cue
+# 参与贡献
 
-Thanks for your interest in Cue! Cue aims to stay fast, native, quiet, and visually refined on macOS.
+感谢对 Cue 的关注！Cue 的核心原则是：**轻快、原生、安静、克制**。无论是分享你的实战 Prompt，还是改进 macOS 客户端，都非常欢迎。
 
-## Requirements
+## 贡献 Prompt
 
-- macOS 14.0 or later (Apple Silicon or Intel)
-- Xcode Command Line Tools (`xcode-select --install`) — full Xcode IDE is **not** required
+Cue 的精选 Prompt 库走**精简、高密度、实战导向**路线，不堆砌全网搬运的「扮演资深专家」模板。如果你有日常反复自用、包含明确判断标准或可执行流程的 Prompt（且已去除项目私密信息），欢迎按以下任一方式投稿：
 
-## Project Layout
-
-```text
-Cue/
-├── Package.swift                 # SwiftPM manifest (CueCore library + Cue app + CueCoreTests)
-├── build-cue.sh                  # One-command Release build, persistent sign, atomic install
-├── prompts/
-│   ├── curated.json              # Author's curated prompts (single source of truth for Git sync & first launch)
-│   └── README.md                 # Auto-rendered human-readable catalog for GitHub browsing
-├── scripts/
-│   ├── codesign-helper.sh        # Per-machine "Cue Local Codesign" login keychain helper
-│   ├── make-icon.swift           # CoreGraphics AppIcon.icns generator (+ custom --icon support)
-│   ├── render-prompts-readme.py  # Generates prompts/README.md from prompts/curated.json
-│   └── doctor.sh                 # Read-only health check
-├── Sources/
-│   ├── CueCore/                  # Pure Foundation models, {{variable}} engine, search, storage, curated sync
-│   └── Cue/                      # AppKit / SwiftUI floating panels, hotkeys, capture, paste & sync services
-└── Tests/
-    └── CueCoreTests/             # Swift Testing unit suite
-```
-
-## Contributing a Prompt
-
-Cue's curated prompt library is intentionally small, high-signal, and battle-tested. Contributions are very welcome if your prompt is something you genuinely use repeatedly (rather than generic "Act as an expert" templates), has clear constraints or workflow steps, and removes any private/project-specific details.
-
-Two ways to contribute:
-
-1. **No Git needed**: Fill out the [Submit a Prompt Issue Form](https://github.com/mzopedia/Cue/issues/new?template=submit_prompt.yml).
-2. **Direct PR** (no macOS / Swift toolchain required):
-   - Append an entry to `prompts` in [`prompts/curated.json`](prompts/curated.json):
+1. **零门槛表单投稿（无需 Git）**：直接填写 [Prompt 投稿表单](https://github.com/mzopedia/Cue/issues/new?template=submit_prompt.yml)。
+2. **直接提 PR（无需 macOS / Swift 环境）**：
+   - 在 [`prompts/curated.json`](prompts/curated.json) 的 `prompts` 数组末尾追加一条记录：
      ```json
      {
        "slug": "your-prompt-slug",
-       "title": "Short Clear Title",
-       "summary": "One sentence on what problem it solves.",
-       "author": "@your-github-handle",
+       "title": "简短直观的标题",
+       "summary": "一句话说明解决什么问题。",
+       "author": "@你的GitHub账号",
        "tags": ["编程"],
-       "content": "Full reusable prompt body (use {{variable}} for fill-in slots)."
+       "content": "完整可复用的 Prompt 正文（动态项可用 {{变量名}} 占位）。"
      }
      ```
-   - Validate locally with `python3 scripts/render-prompts-readme.py --validate`.
-   - Open a PR! Once merged to `main`, GitHub Actions automatically updates `prompts/README.md`, and Cue users can pull your prompt (with your `@handle` attribution) without updating the app.
+   - 本地可运行 `python3 scripts/render-prompts-readme.py --validate` 校验 JSON 结构。
+   - 提交 PR！合入 `main` 后，GitHub Actions 会自动重新生成 [`prompts/README.md`](prompts/README.md)，所有 Cue 用户无需升级 App 即可直接拉取，并在出处栏展示你的署名（`精选 · @你的GitHub账号`）。
 
-## Development Workflow
+## 环境要求（客户端开发）
 
-1. **Run unit tests**:
+- macOS 14.0 及以上（Apple Silicon 或 Intel）
+- Xcode Command Line Tools（`xcode-select --install`）——**不需要**安装完整 Xcode IDE
+
+## 目录结构
+
+```text
+Cue/
+├── Package.swift                 # SwiftPM 清单（CueCore 核心库 + Cue 客户端 + 单元测试）
+├── build-cue.sh                  # 一键编译、持久化签名与原子安装脚本
+├── prompts/
+│   ├── curated.json              # 作者与社区精选 Prompt 唯一数据源（离线内置 + Git 独立同步）
+│   └── README.md                 # 自动生成的可读总览页
+├── scripts/
+│   ├── codesign-helper.sh        # 登录钥匙串持久化自签证书（Cue Local Codesign）辅助脚本
+│   ├── make-icon.swift           # CoreGraphics 原生图标生成器（支持 --icon 自定义图标）
+│   ├── render-prompts-readme.py  # 由 curated.json 校验并生成 prompts/README.md
+│   └── doctor.sh                 # 只读健康诊断脚本
+├── Sources/
+│   ├── CueCore/                  # 纯 Foundation 模型、{{变量}} 引擎、检索排序、存储与精选合并
+│   └── Cue/                      # AppKit / SwiftUI 浮窗、全局热键、抓选区、直贴与更新服务
+└── Tests/
+    └── CueCoreTests/             # Swift Testing 核心单元测试
+```
+
+## 本地开发流程
+
+1. **运行单元测试**：
    ```bash
    swift test --disable-xctest
    ```
-2. **Dry-run build & verify bundle** (does not touch `/Applications/Cue.app`):
+2. **沙盒试构建与验签**（不改动 `/Applications/Cue.app`）：
    ```bash
    bash ./build-cue.sh --stage-only --adhoc
    ```
-3. **Install locally to `/Applications/Cue.app`**:
+3. **编译并安装到 `/Applications/Cue.app`**：
    ```bash
    bash ./build-cue.sh
    ```
-4. **Run read-only diagnostics**:
+4. **只读健康诊断**：
    ```bash
    bash ./build-cue.sh --doctor
    ```
 
-## Guidelines
+## 开发约定
 
-- **Stay lightweight**: Avoid adding third-party Swift packages or heavy background daemons unless strictly necessary.
-- **CommandLineTools compatibility**: Keep `Cue` buildable with standalone `xcode-select` CommandLineTools (avoid relying on Xcode-only SwiftUI macro plugins like `@State` macro on newer SDKs; keep view state in `ObservableObject`).
-- **Native macOS aesthetics**: Follow system Light/Dark appearances with native vibrancy (`NSVisualEffectView`), subtle hairlines, and restrained accent color — no loud gradients or neon glows.
-- **IME-safe keyboard shortcuts**: Always respect active input method composition (`NSTextView.hasMarkedText()`) when handling navigation keys.
-- **Add tests for core logic**: Any changes to `CueCore` (parsing, ranking, storage) should include unit tests in `Tests/CueCoreTests/`.
+- **保持轻量**：不引入第三方 Swift 依赖包，不常驻重型后台进程。
+- **兼容独立命令行工具链**：确保仅安装 `xcode-select` CommandLineTools 即可编译通过（避免依赖仅 Xcode 提供的 SwiftUI 宏插件，视图状态统一使用 `ObservableObject`）。
+- **原生 macOS 视觉克制**：跟随系统浅色/深色外观，使用原生毛玻璃材质（`NSVisualEffectView`）、1px 细描边与克制强调色，不堆砌花哨渐变或发光特效。
+- **兼容中文输入法（IME）**：处理方向键、回车、Esc 等快捷键时，必须尊重 `NSTextView.hasMarkedText()` 组字状态，不抢输入法选词。
+- **核心逻辑附带测试**：凡涉及 `CueCore`（解析、排序、存储、精选合并等）的改动，请在 `Tests/CueCoreTests/` 补充对应单元测试。

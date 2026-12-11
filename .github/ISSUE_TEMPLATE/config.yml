@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Security Vulnerability Report
+  - name: 安全漏洞私密上报
     url: https://github.com/mzopedia/Cue/security/advisories/new
-    about: Privately report a security issue instead of opening a public issue.
+    about: 如发现安全问题，请通过私密通道上报，勿直接在公开 Issue 中披露。

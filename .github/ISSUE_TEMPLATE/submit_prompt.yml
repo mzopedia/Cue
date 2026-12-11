@@ -1,5 +1,5 @@
-name: Submit a Prompt / 投稿精选 Prompt
-description: Share a battle-tested prompt you actually use for Cue's curated prompt library
+name: 投稿精选 Prompt
+description: 分享你日常实战高频自用的好 Prompt，收录进 Cue 精选库
 title: "[Prompt]: "
 labels: ["prompt"]
 body:
@@ -13,7 +13,7 @@ body:
   - type: input
     id: title
     attributes:
-      label: Prompt 标题 / Title
+      label: Prompt 标题
       description: 简短直观的名称（建议 2–12 字），会显示在 Cue 左侧列表。
       placeholder: 例如：100x、需求对齐、深度复盘
     validations:
@@ -22,7 +22,7 @@ body:
   - type: input
     id: summary
     attributes:
-      label: 一句话简介 / Summary
+      label: 一句话简介
       description: 说明这条 Prompt 解决什么问题、适合什么场景。
       placeholder: 例如：开干前先让 AI 用自己的话复述目标与问题，防止理解跑偏。
     validations:
@@ -31,7 +31,7 @@ body:
   - type: textarea
     id: content
     attributes:
-      label: Prompt 完整正文 / Prompt Content
+      label: Prompt 完整正文
       description: 请去掉项目私密信息；动态替换项请用 `{{变量名}}` 写法（Cue 会自动识别并弹出快捷填空条）。
       placeholder: 在这里粘贴完整 Prompt 正文…
     validations:
@@ -40,7 +40,7 @@ body:
   - type: input
     id: tags
     attributes:
-      label: 建议标签 / Tags
+      label: 建议标签
       description: 1–2 个单层简短标签，用逗号或空格分隔。
       placeholder: 编程, 产品, 写作, 思考, 学习
     validations:
@@ -49,7 +49,7 @@ body:
   - type: textarea
     id: rationale
     attributes:
-      label: 为什么它好用？/ Why it works in practice
+      label: 为什么它好用？
       description: 分享你真实使用它的场景或它带来的具体效果变化（帮助筛选高信噪比 Prompt）。
       placeholder: 例如：每次开始复杂重构前先发这条，能提前暴露 AI 对约束条件的误解…
     validations:
@@ -58,16 +58,16 @@ body:
   - type: input
     id: attribution
     attributes:
-      label: 署名（可选）/ Attribution (Optional)
+      label: 署名（可选）
       description: 希望显示在 Cue 与 prompts/README.md 中的 GitHub 用户名或昵称；留空默认使用你的 GitHub 账号。
-      placeholder: "@your-github-handle"
+      placeholder: "@你的GitHub账号"
     validations:
       required: false
 
   - type: checkboxes
     id: agreement
     attributes:
-      label: 确认事项 / Checklist
+      label: 确认事项
       options:
         - label: 该 Prompt 不含私密/敏感信息，同意以 MIT 协议公开发布到 Cue 精选库中。
           required: true

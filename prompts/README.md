@@ -1,6 +1,6 @@
-<!-- This file is auto-generated from prompts/curated.json. Edit curated.json instead. -->
+<!-- 本文件由 prompts/curated.json 自动生成，请直接编辑 curated.json。 -->
 
-# Cue 精选 Prompt 库（by mzopedia & 社区贡献者）
+# Cue 精选 Prompt 库（mzopedia & 社区贡献）
 
 这里是 Cue 作者日常实战收集与打磨的个人 Prompt 集（也欢迎你投稿自己高频自用的好 Prompt），既可以直接在这里浏览复制，也会作为 Cue 新安装时的默认精选库。
 
@@ -26,7 +26,7 @@
 
 开干前先让 AI 用自己的话复述你的目标与问题，防止理解跑偏。
 
-> `#编程` · slug: `align-goals`
+> `#编程` · 标识：`align-goals`
 
 ```text
 restate in your own words what you think my goals are and what the problem i'm trying to solve is
@@ -38,7 +38,7 @@ restate in your own words what you think my goals are and what the problem i'm t
 
 从第一性原理出发，在不加资源、不降质量前提下寻找系统的 100 倍能力上限。
 
-> `#编程` · 变量：`{{ability}}` · slug: `first-principles-100x`
+> `#编程` · 变量：`{{ability}}` · 标识：`first-principles-100x`
 
 ```text
 我希望在不增加资源、不牺牲任何功能、正确性、稳定性和可维护性的前提下，把这个系统的{{ability}}能力提升100倍。
@@ -53,7 +53,7 @@ restate in your own words what you think my goals are and what the problem i'm t
 
 审计仓库内 AGENTS.md / skills / 规则文档，能转代码检查的转代码，并用盲测消融验证每段文字是否配得上上下文窗口。
 
-> `#编程` · slug: `prune-agent-docs`
+> `#编程` · 标识：`prune-agent-docs`
 
 ```text
 Audit all unstructured agent-facing text in this repo (AGENTS.md, skills, cursor rules, architecture/spec markdown docs) and replace as much of it as possible with executable code, types, lints, and tests. Then prove empirically what text actually earns its context window.
@@ -84,7 +84,7 @@ Audit all unstructured agent-facing text in this repo (AGENTS.md, skills, cursor
 
 按「状态变化」全面审查产品动效，对齐苹果级克制、跟手、可打断与满帧体验。
 
-> `#编程` · 变量：`{{model1}}`、`{{model2}}` · slug: `polish-motion`
+> `#编程` · 变量：`{{model1}}`、`{{model2}}` · 标识：`polish-motion`
 
 ```text
 把项目的动效整体做到苹果那种细腻、丝滑的水准。你自己审查整个项目，同时也让{{model1}}当整个的方案、文案、交互顾问，审完直接做。
@@ -106,7 +106,7 @@ Audit all unstructured agent-facing text in this repo (AGENTS.md, skills, cursor
 
 以「复杂留给系统，不要留给用户」为准则，系统性审查并修复产品交互与文案细节。
 
-> `#编程` · 变量：`{{model1}}`、`{{model2}}` · slug: `polish-ux`
+> `#编程` · 变量：`{{model1}}`、`{{model2}}` · 标识：`polish-ux`
 
 ```text
 复杂应该留给我们系统，不要留给用户，用户体验至高无上。
@@ -134,7 +134,7 @@ Audit all unstructured agent-facing text in this repo (AGENTS.md, skills, cursor
 - **可直接复用**：已去掉个人或项目私密信息，换个项目也能拿来就用。
 
 **两种投稿方式**：
-1. **零门槛表单投稿（推荐）**：直接填写 [Submit a Prompt Issue 表单](https://github.com/mzopedia/Cue/issues/new?template=submit_prompt.yml)。
+1. **零门槛表单投稿（推荐）**：直接填写 [Prompt 投稿表单](https://github.com/mzopedia/Cue/issues/new?template=submit_prompt.yml)。
 2. **直接提 PR**：在 [`prompts/curated.json`](curated.json) 的 `prompts` 数组里追加一条记录并提 PR（无需本地构建 macOS App，合入 `main` 后会自动重新生成本页）：
 
 ```json
@@ -142,13 +142,13 @@ Audit all unstructured agent-facing text in this repo (AGENTS.md, skills, cursor
   "slug": "your-prompt-slug",
   "title": "你的 Prompt 标题",
   "summary": "一句话说明解决什么问题。",
-  "author": "@your-github-handle",
+  "author": "@你的GitHub账号",
   "tags": ["编程"],
   "content": "完整 Prompt 正文，可使用 {{变量}} 占位符。"
 }
 ```
 
-> 署名说明：填了 `author` 后，合并进主库时会在本页与 Cue 客户端的出处栏显示你的署名（例如 `精选 · @your-github-handle`）。
+> 署名说明：填了 `author` 后，合并进主库时会在本页与 Cue 客户端的出处栏显示你的署名（例如 `精选 · @你的GitHub账号`）。
 
 ## 维护说明
 
