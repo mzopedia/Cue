@@ -13,7 +13,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP="/Applications/Cue.app"
 APP_NAME="Cue"
 BUNDLE_ID="com.cue.app"
-VERSION="0.2.0"
+VERSION="0.3.0"
 
 STAGE_ONLY=0
 AUTO_OPEN=1
