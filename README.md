@@ -17,13 +17,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/mzopedia/Cue" alt="MIT 开源协议" /></a>
 </p>
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/cue-launcher-dark.png" />
-    <source media="(prefers-color-scheme: light)" srcset="docs/images/cue-launcher-light.png" />
-    <img src="docs/images/cue-launcher-light.png" width="760" alt="Cue 居中双栏检索面板" />
-  </picture>
-</p>
+https://github.com/user-attachments/assets/e4cdd048-41b3-47f5-9a5c-bdda828aaff6
 
 ## 为什么做 Cue？
 
@@ -31,6 +25,14 @@
 
 1. **在 X、Reddit、GitHub 或博客刷到好 Prompt** → 划选文字按 `⌥⌘S`，自动抓取内容（不覆盖原有剪贴板）与当前浏览器网页标题和链接，自动起个干净名字，回车即入库。
 2. **在 ChatGPT、Claude、Cursor 或终端要用时** → 按 `⌥⌘P` 唤起居中双栏毛玻璃浮窗，搜索或 `↑↓` / `⌘1`–`⌘9` 选中，回车直接粘贴回原光标位置。
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/cue-launcher-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/cue-launcher-light.png" />
+    <img src="docs/images/cue-launcher-light.png" width="760" alt="Cue 居中双栏检索面板" />
+  </picture>
+</p>
 
 <p align="center">
   <img src="docs/images/cue-capture.png" width="520" alt="Cue 随手收存浮窗" />
